@@ -421,6 +421,89 @@ export async function deleteGalleryFolder(id) {
   return result;
 }
 
+export async function getGalleryBin() {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(`${API_BASE_URL}/api/gallery/bin`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 404) {
+    throw new Error(
+      "Gallery Bin API is missing on the connected backend. Deploy or restart the latest backend.",
+    );
+  }
+  if (!res.ok) {
+    const message = data.message || `Failed to load gallery bin (HTTP ${res.status})`;
+    throw new Error(data.error ? `${message}: ${data.error}` : message);
+  }
+  return data;
+}
+
+export async function restoreGalleryImage(id) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(`${API_BASE_URL}/api/gallery/${id}/restore`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to restore image");
+  return data;
+}
+
+export async function restoreGalleryFolder(id) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(`${API_BASE_URL}/api/gallery/folders/${id}/restore`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to restore folder");
+  return data;
+}
+
+export async function permanentlyDeleteGalleryImage(id) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(`${API_BASE_URL}/api/gallery/${id}/permanent`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 404) {
+    throw new Error(
+      "Permanent-delete API is missing on the connected backend. Deploy or restart the latest backend.",
+    );
+  }
+  if (!res.ok) {
+    const message =
+      data.message || `Failed to permanently delete photo (HTTP ${res.status})`;
+    throw new Error(data.error ? `${message}: ${data.error}` : message);
+  }
+  return data;
+}
+
+export async function permanentlyDeleteGalleryFolder(id) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(
+    `${API_BASE_URL}/api/gallery/folders/${id}/permanent`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 404) {
+    throw new Error(
+      "Permanent-delete API is missing on the connected backend. Deploy or restart the latest backend.",
+    );
+  }
+  if (!res.ok) {
+    const message =
+      data.message || `Failed to permanently delete folder (HTTP ${res.status})`;
+    throw new Error(data.error ? `${message}: ${data.error}` : message);
+  }
+  return data;
+}
+
 export async function updateGalleryImage(id, updates) {
   const token = localStorage.getItem("rpsf_login_token");
   const res = await fetch(`${API_BASE_URL}/api/gallery/${id}`, {
@@ -1261,7 +1344,13 @@ export async function translateText(text, target = "hi") {
     body: JSON.stringify({ text, target }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || "Translation failed");
+  if (!res.ok) {
+    const message = data.message || `Translation failed (HTTP ${res.status})`;
+    throw new Error(data.error ? `${message}: ${data.error}` : message);
+  }
+  if (typeof data.translated !== "string" || !data.translated.trim()) {
+    throw new Error("Translation service returned an empty result");
+  }
   return data.translated;
 }
 
