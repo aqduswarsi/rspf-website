@@ -3063,6 +3063,69 @@ body {
   font-weight: 700;
 }
 
+.about-page .contact-cards-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.about-page .mv-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .about-page .contact-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .about-page .mv-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .about-page .contact-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.facilities-section {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 60px 20px 0;
+}
+
+.sub-heading {
+  margin: 36px 0 16px;
+  text-align: center;
+}
+
+.norm-table-wrap {
+  overflow-x: auto;
+  margin-top: 24px;
+}
+
+.norm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.norm-table th,
+.norm-table td {
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.norm-table th {
+  background: #0b2a5b;
+  color: #fff;
+}
+
+.norm-table tbody tr:nth-child(even) {
+  background: rgba(0, 0, 0, 0.03);
+}
+
 .section-eyebrow {
   letter-spacing: 2px;
 }
