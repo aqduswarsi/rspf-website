@@ -2547,7 +2547,10 @@ body:has(.modal-overlay) {
 .attendance-status.present.selected { border-color: #15803d; background: #15803d; color: #fff; }
 .attendance-status.absent.selected { border-color: #b91c1c; background: #b91c1c; color: #fff; }
 .attendance-status.leave.selected { border-color: #a16207; background: #a16207; color: #fff; }
-.attendance-leave-input { min-width: 110px; padding: 7px 8px; }
+.attendance-status.half-day.selected { border-color: var(--navy); background: var(--navy); color: #fff; }
+.attendance-leave-input,
+.attendance-remark-input { min-width: 110px; padding: 7px 8px; }
+.attendance-remark-input { min-width: 150px; }
 .attendance-state,
 .attendance-empty { padding: 18px; color: var(--muted); text-align: center; }
 .attendance-error { color: #b91c1c; }

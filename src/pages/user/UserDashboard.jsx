@@ -7,6 +7,7 @@ import {
   getUserDashboardStats,
   getMyResults,
   getAllNews,
+  getMyAttendance,
 } from "../../utils/api.js";
 
 export default function UserDashboard() {
@@ -19,6 +20,7 @@ export default function UserDashboard() {
   });
   const [recentResults, setRecentResults] = useState([]);
   const [news, setNews] = useState([]);
+  const [attendance, setAttendance] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -35,21 +37,24 @@ export default function UserDashboard() {
 
   const load = async () => {
     try {
-      const [userData, statsData, resultsData, newsData] = await Promise.all([
-        getUserProfile(),
-        getUserDashboardStats().catch(() => ({
-          total: 0,
-          passed: 0,
-          failed: 0,
-          pending: 0,
-        })),
-        getMyResults().catch(() => []),
-        getAllNews().catch(() => []),
-      ]);
+      const [userData, statsData, resultsData, newsData, attendanceData] =
+        await Promise.all([
+          getUserProfile(),
+          getUserDashboardStats().catch(() => ({
+            total: 0,
+            passed: 0,
+            failed: 0,
+            pending: 0,
+          })),
+          getMyResults().catch(() => []),
+          getAllNews().catch(() => []),
+          getMyAttendance().catch(() => null),
+        ]);
       setUser(userData);
       setStats(statsData);
       setRecentResults(resultsData.slice(0, 3)); // top 3
       setNews(newsData.slice(0, 2)); // top 2
+      setAttendance(attendanceData);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -287,7 +292,9 @@ export default function UserDashboard() {
                     <td style={{ color: "var(--navy)", fontWeight: 600 }}>
                       Name
                     </td>
-                    <td style={{ color: "var(--ink)" }}>{user?.nameEnglish || "—"}</td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.nameEnglish || "—"}
+                    </td>
                   </tr>
                   <tr>
                     <td style={{ color: "var(--navy)", fontWeight: 600 }}>
@@ -331,19 +338,25 @@ export default function UserDashboard() {
                     <td style={{ color: "var(--navy)", fontWeight: 600 }}>
                       Phone
                     </td>
-                    <td style={{ color: "var(--ink)" }}>{user?.mobileNumber || "—"}</td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.mobileNumber || "—"}
+                    </td>
                   </tr>
                   <tr>
                     <td style={{ color: "var(--navy)", fontWeight: 600 }}>
                       Email
                     </td>
-                    <td style={{ color: "var(--ink)" }}>{user?.email || "—"}</td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.email || "—"}
+                    </td>
                   </tr>
                   <tr>
                     <td style={{ color: "var(--navy)", fontWeight: 600 }}>
                       Blood Group
                     </td>
-                    <td style={{ color: "var(--ink)" }}>{user?.bloodGroup || "—"}</td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.bloodGroup || "—"}
+                    </td>
                   </tr>
                   <tr>
                     <td style={{ color: "var(--navy)", fontWeight: 600 }}>
@@ -436,6 +449,207 @@ export default function UserDashboard() {
                     </p>
                   </div>
                 ))
+              )}
+            </div>
+
+            {/* Attendance Card - NEW */}
+            <div className="users-page">
+              <div className="users-header">
+                <h2>📅 My Attendance</h2>
+              </div>
+              {!attendance ? (
+                <p
+                  style={{
+                    padding: "20px",
+                    textAlign: "center",
+                    color: "var(--muted)",
+                    fontSize: "13px",
+                  }}
+                >
+                  No attendance data available.
+                </p>
+              ) : (
+                <>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))",
+                      gap: "10px",
+                      marginBottom: "16px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        padding: "12px",
+                        background: "rgba(212,175,55,0.1)",
+                        borderRadius: "6px",
+                        textAlign: "center",
+                      }}
+                    >
+                      <div style={{ fontSize: "11px", color: "var(--muted)" }}>
+                        Percentage
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "20px",
+                          fontWeight: 700,
+                          color: "var(--navy)",
+                        }}
+                      >
+                        {attendance.summary?.percentage ?? 0}%
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        padding: "12px",
+                        background: "rgba(74,222,128,0.1)",
+                        borderRadius: "6px",
+                        textAlign: "center",
+                      }}
+                    >
+                      <div style={{ fontSize: "11px", color: "var(--muted)" }}>
+                        Present
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "20px",
+                          fontWeight: 700,
+                          color: "#16a34a",
+                        }}
+                      >
+                        {attendance.summary?.present ?? 0}
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        padding: "12px",
+                        background: "rgba(239,68,68,0.1)",
+                        borderRadius: "6px",
+                        textAlign: "center",
+                      }}
+                    >
+                      <div style={{ fontSize: "11px", color: "var(--muted)" }}>
+                        Absent
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "20px",
+                          fontWeight: 700,
+                          color: "#dc2626",
+                        }}
+                      >
+                        {attendance.summary?.absent ?? 0}
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        padding: "12px",
+                        background: "rgba(245,158,11,0.1)",
+                        borderRadius: "6px",
+                        textAlign: "center",
+                      }}
+                    >
+                      <div style={{ fontSize: "11px", color: "var(--muted)" }}>
+                        Leave
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "20px",
+                          fontWeight: 700,
+                          color: "#d97706",
+                        }}
+                      >
+                        {attendance.summary?.leave ?? 0}
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        padding: "12px",
+                        background: "rgba(11,37,69,0.08)",
+                        borderRadius: "6px",
+                        textAlign: "center",
+                      }}
+                    >
+                      <div style={{ fontSize: "11px", color: "var(--muted)" }}>
+                        Half day
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "20px",
+                          fontWeight: 700,
+                          color: "var(--navy)",
+                        }}
+                      >
+                        {attendance.summary?.halfDay ?? 0}
+                      </div>
+                    </div>
+                  </div>
+                  <p style={{ color: "var(--muted)", fontSize: "11px" }}>
+                    Half days count as half attendance; leave days are excluded
+                    from the percentage.
+                  </p>
+
+                  <h4
+                    style={{
+                      margin: "0 0 8px",
+                      fontSize: "13px",
+                      color: "var(--navy)",
+                    }}
+                  >
+                    Recent History
+                  </h4>
+                  {!attendance.history || attendance.history.length === 0 ? (
+                    <p style={{ color: "var(--muted)", fontSize: "12px" }}>
+                      No attendance marked yet.
+                    </p>
+                  ) : (
+                    <div style={{ maxHeight: "200px", overflowY: "auto" }}>
+                      <table
+                        className="users-table"
+                        style={{ minWidth: 0, fontSize: "12px" }}
+                      >
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Remark</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {attendance.history.map((row) => (
+                            <tr key={row._id}>
+                              <td>{formatDate(row.date)}</td>
+                              <td>
+                                <span
+                                  style={{
+                                    padding: "2px 8px",
+                                    borderRadius: "4px",
+                                    fontSize: "11px",
+                                    fontWeight: 700,
+                                    color: "#fff",
+                                    background:
+                                      row.status === "present"
+                                        ? "#16a34a"
+                                        : row.status === "absent"
+                                          ? "#dc2626"
+                                          : row.status === "half-day"
+                                            ? "var(--navy)"
+                                            : "#d97706",
+                                  }}
+                                >
+                                  {row.status
+                                    ? row.status.replace("-", " ").toUpperCase()
+                                    : "REMARK ONLY"}
+                                </span>
+                              </td>
+                              <td>{row.remark || "—"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 

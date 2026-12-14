@@ -156,13 +156,10 @@ export async function acceptUser(id, classId) {
 
 export async function issueUserCredentials(id) {
   const token = localStorage.getItem("rpsf_login_token");
-  const res = await fetch(
-    `${API_BASE_URL}/api/users/${id}/issue-credentials`,
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-    },
-  );
+  const res = await fetch(`${API_BASE_URL}/api/users/${id}/issue-credentials`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Failed to issue credentials");
   return data;
@@ -178,7 +175,8 @@ export async function generateUserRollNumber(id) {
     },
   );
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || "Failed to generate roll number");
+  if (!res.ok)
+    throw new Error(data.message || "Failed to generate roll number");
   return data;
 }
 
@@ -432,7 +430,8 @@ export async function getGalleryFolders() {
       "Gallery folder API is not available on the configured backend. Deploy the latest backend changes.",
     );
   }
-  if (!res.ok) throw new Error(data.message || "Failed to load gallery folders");
+  if (!res.ok)
+    throw new Error(data.message || "Failed to load gallery folders");
   return data;
 }
 
@@ -494,7 +493,8 @@ export async function getGalleryBin() {
     );
   }
   if (!res.ok) {
-    const message = data.message || `Failed to load gallery bin (HTTP ${res.status})`;
+    const message =
+      data.message || `Failed to load gallery bin (HTTP ${res.status})`;
     throw new Error(data.error ? `${message}: ${data.error}` : message);
   }
   return data;
@@ -559,7 +559,8 @@ export async function permanentlyDeleteGalleryFolder(id) {
   }
   if (!res.ok) {
     const message =
-      data.message || `Failed to permanently delete folder (HTTP ${res.status})`;
+      data.message ||
+      `Failed to permanently delete folder (HTTP ${res.status})`;
     throw new Error(data.error ? `${message}: ${data.error}` : message);
   }
   return data;
@@ -597,7 +598,8 @@ export async function getPublishedGalleryImages() {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json().catch(() => []);
-  if (!res.ok) throw new Error(data.message || "Failed to load published gallery");
+  if (!res.ok)
+    throw new Error(data.message || "Failed to load published gallery");
   return data;
 }
 
@@ -1250,7 +1252,10 @@ export async function updateExam(id, updates) {
   return data;
 }
 
-export async function getAdminExamRegistrations({ examId = "", status = "" } = {}) {
+export async function getAdminExamRegistrations({
+  examId = "",
+  status = "",
+} = {}) {
   const token = localStorage.getItem("rpsf_login_token");
   const params = new URLSearchParams();
   if (examId) params.set("examId", examId);
@@ -1297,7 +1302,8 @@ export async function bulkApproveExamRegistrations(ids) {
     },
   );
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || "Failed to approve registrations");
+  if (!res.ok)
+    throw new Error(data.message || "Failed to approve registrations");
   return data;
 }
 
@@ -1365,7 +1371,9 @@ export async function getAdminReattemptRequests(status) {
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  const data = await res.json().catch(() => ({ message: "Invalid server response" }));
+  const data = await res
+    .json()
+    .catch(() => ({ message: "Invalid server response" }));
   if (!res.ok) {
     throw new Error(data.message || "Failed to load reattempt requests");
   }
@@ -1778,7 +1786,8 @@ export async function createFacultyMember(data) {
     body: JSON.stringify(data),
   });
   const result = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(result.message || "Failed to add faculty member");
+  if (!res.ok)
+    throw new Error(result.message || "Failed to add faculty member");
   return result;
 }
 
@@ -1788,7 +1797,8 @@ export async function getAllFacultyMembers() {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json().catch(() => []);
-  if (!res.ok) throw new Error(data.message || "Failed to load faculty members");
+  if (!res.ok)
+    throw new Error(data.message || "Failed to load faculty members");
   return data;
 }
 
@@ -1803,7 +1813,8 @@ export async function updateFacultyMember(id, data) {
     body: JSON.stringify(data),
   });
   const result = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(result.message || "Failed to update faculty member");
+  if (!res.ok)
+    throw new Error(result.message || "Failed to update faculty member");
   return result;
 }
 
@@ -1814,7 +1825,8 @@ export async function deleteFacultyMember(id) {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || "Failed to delete faculty member");
+  if (!res.ok)
+    throw new Error(data.message || "Failed to delete faculty member");
   return data;
 }
 
@@ -1877,4 +1889,20 @@ export async function getAttendancePercentageReport(params = {}) {
   return attendanceRequest(
     `/attendance/report/percentage${attendanceQuery(params)}`,
   );
+}
+
+export async function getMyAttendance() {
+  // Tumhare project mein token kaise nikalta hai, wo line waisi hi rakhna
+  const token =
+    localStorage.getItem("rpsf_login_token") || localStorage.getItem("token");
+  const response = await fetch(`${API_BASE_URL}/api/user/attendance`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to fetch attendance");
+  }
+  return data;
 }

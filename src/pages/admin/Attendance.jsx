@@ -14,6 +14,7 @@ const attendanceStatuses = [
   { value: "present", label: "P", title: "Present" },
   { value: "absent", label: "A", title: "Absent" },
   { value: "leave", label: "L", title: "Leave" },
+  { value: "half-day", label: "H", title: "Half day" },
 ];
 const getReferenceId = (reference) =>
   reference?._id?.toString() || reference?.toString() || "";
@@ -129,17 +130,36 @@ export default function Attendance() {
     );
   };
 
+  const updateRemark = (traineeId, remark) => {
+    setRows((currentRows) =>
+      currentRows.map((row) =>
+        row.trainee._id === traineeId
+          ? {
+              ...row,
+              attendance: {
+                ...(row.attendance || {}),
+                remark,
+              },
+            }
+          : row,
+      ),
+    );
+  };
+
   const submitAttendance = async () => {
     const records = rows
-      .filter((row) => row.attendance?.status)
+      .filter(
+        (row) =>
+          row.attendance?.status || row.attendance?.remark?.trim(),
+      )
       .map((row) => ({
         traineeId: row.trainee._id,
-        status: row.attendance.status,
+        status: row.attendance?.status || null,
         leaveType: row.attendance.leaveType || "",
         remark: row.attendance.remark || "",
       }));
     if (!records.length) {
-      setError("Select Present, Absent, or Leave for at least one trainee.");
+      setError("Select an attendance status or enter a remark for at least one trainee.");
       return;
     }
 
@@ -398,6 +418,7 @@ export default function Attendance() {
                   <th>Class / Course / Batch</th>
                   <th>Status</th>
                   <th>Leave type</th>
+                  <th>Remark</th>
                 </tr>
               </thead>
               <tbody>
@@ -445,6 +466,17 @@ export default function Attendance() {
                         "—"
                       )}
                     </td>
+                    <td>
+                      <input
+                        className="attendance-remark-input"
+                        aria-label={`Remark: ${trainee.nameEnglish || "trainee"}`}
+                        value={attendance?.remark || ""}
+                        onChange={(event) =>
+                          updateRemark(trainee._id, event.target.value)
+                        }
+                        placeholder="Optional remark"
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -488,11 +520,12 @@ export default function Attendance() {
                     <th>Present</th>
                     <th>Absent</th>
                     <th>Leave</th>
+                    <th>Half day</th>
                     <th>Attendance %</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map(({ trainee, present, absent, leave, percentage }) => (
+                  {rows.map(({ trainee, present, absent, leave, halfDay, percentage }) => (
                     <tr key={trainee._id}>
                       <td>{trainee.nameEnglish || "—"}</td>
                       <td>{trainee.traineeRollNumber || "—"}</td>
@@ -505,14 +538,15 @@ export default function Attendance() {
                       <td>{present}</td>
                       <td>{absent}</td>
                       <td>{leave}</td>
+                      <td>{halfDay}</td>
                       <td>{percentage}%</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
               <p className="attendance-report-note">
-                Attendance percentage is Present ÷ (Present + Absent); leave
-                days are excluded.
+                Attendance percentage counts half days as 0.5 present days;
+                leave days are excluded.
               </p>
             </div>
           )}
