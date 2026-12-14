@@ -1906,3 +1906,65 @@ export async function getMyAttendance() {
   }
   return data;
 }
+
+// ===== Documents =====
+export async function getMyDocuments() {
+  const token = localStorage.getItem("rpsf_user_token");
+  const res = await fetch(`${API_BASE_URL}/api/user/documents`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to fetch documents");
+  return data;
+}
+
+export async function uploadMyDocuments(formData) {
+  const token = localStorage.getItem("rpsf_user_token");
+  const res = await fetch(`${API_BASE_URL}/api/user/documents`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Upload failed");
+  return data;
+}
+
+export async function deleteMyDocument(docId) {
+  const token = localStorage.getItem("rpsf_user_token");
+  const res = await fetch(`${API_BASE_URL}/api/user/documents/${docId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Delete failed");
+  return data;
+}
+
+export async function fetchMyDocumentBlob(docId) {
+  const token = localStorage.getItem("rpsf_user_token");
+  const res = await fetch(`${API_BASE_URL}/api/user/documents/${docId}/file`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error("Failed to open document");
+  return await res.blob();
+}
+
+export async function getTraineeDocuments(userId) {
+  const token = localStorage.getItem("rpsf_login_token") || localStorage.getItem("token");
+  const res = await fetch(`${API_BASE_URL}/api/admin/users/${userId}/documents`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to fetch documents");
+  return data;
+}
+
+export async function fetchTraineeDocumentBlob(userId, docId) {
+  const token = localStorage.getItem("rpsf_login_token") || localStorage.getItem("token");
+  const res = await fetch(`${API_BASE_URL}/api/admin/users/${userId}/documents/${docId}/file`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error("Failed to open document");
+  return await res.blob();
+}

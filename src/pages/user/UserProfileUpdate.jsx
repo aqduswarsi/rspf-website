@@ -2,7 +2,14 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import UserSidebar from "../../components/user/UserSidebar";
 import UserTopbar from "../../components/user/UserTopbar";
-import { getUserProfile, updateUserProfile } from "../../utils/api.js";
+import {
+  getUserProfile,
+  updateUserProfile,
+  getMyDocuments,
+  uploadMyDocuments,
+  deleteMyDocument,
+  fetchMyDocumentBlob,
+} from "../../utils/api.js";
 
 const initialForm = {
   photo: "",
@@ -36,6 +43,13 @@ export default function UserProfileUpdate() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
 
+  // === Documents State ===
+  const [docs, setDocs] = useState([]);
+  const [docLabel, setDocLabel] = useState("");
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const [docMsg, setDocMsg] = useState("");
+
   useEffect(() => {
     const token = localStorage.getItem("rpsf_user_token");
     if (!token) {
@@ -43,6 +57,7 @@ export default function UserProfileUpdate() {
       return;
     }
     load();
+    loadDocs();
   }, [navigate]);
 
   const load = async () => {
@@ -75,6 +90,58 @@ export default function UserProfileUpdate() {
       setMessage({ text: err.message, type: "error" });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadDocs = async () => {
+    try {
+      const data = await getMyDocuments();
+      setDocs(data.documents || []);
+    } catch (e) {
+      console.error("Docs load failed", e);
+    }
+  };
+
+  const handleUpload = async (e) => {
+    e.preventDefault();
+    if (selectedFiles.length === 0) {
+      setDocMsg("Pehle koi file select karo");
+      return;
+    }
+    setUploading(true);
+    setDocMsg("");
+    try {
+      const fd = new FormData();
+      selectedFiles.forEach((f) => fd.append("documents", f));
+      fd.append("label", docLabel || "Document");
+      await uploadMyDocuments(fd);
+      setSelectedFiles([]);
+      setDocLabel("");
+      await loadDocs();
+      setDocMsg("✅ Documents upload ho gaye!");
+    } catch (err) {
+      setDocMsg("❌ " + (err.message || "Upload failed"));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleViewDoc = async (docId) => {
+    try {
+      const blob = await fetchMyDocumentBlob(docId);
+      window.open(URL.createObjectURL(blob), "_blank");
+    } catch (e) {
+      alert("Document open nahi hua");
+    }
+  };
+
+  const handleDeleteDoc = async (docId) => {
+    if (!window.confirm("Kya ye document delete karna hai?")) return;
+    try {
+      await deleteMyDocument(docId);
+      await loadDocs();
+    } catch (e) {
+      alert("Delete failed");
     }
   };
 
@@ -111,7 +178,7 @@ export default function UserProfileUpdate() {
     setMessage({ text: "", type: "" });
 
     try {
-      const { mobileNumber, ...payload } = form; // mobileNumber exclude
+      const { mobileNumber, ...payload } = form;
       await updateUserProfile(payload);
       setMessage({ text: "✅ Profile updated successfully!", type: "success" });
     } catch (err) {
@@ -521,6 +588,143 @@ export default function UserProfileUpdate() {
                 </button>
               </div>
             </form>
+
+            {/* ==================== DOCUMENTS SECTION (NEW) ==================== */}
+            <div className="bio-section" style={{ marginTop: "30px" }}>
+              <h3>📎 My Documents (Private)</h3>
+              <p
+                style={{
+                  fontSize: "13px",
+                  color: "var(--muted)",
+                  marginBottom: "15px",
+                }}
+              >
+                Upload documents (PDF, JPG, PNG). These are private and only
+                accessible to you and the Admin.
+              </p>
+
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                  alignItems: "center",
+                  marginBottom: "15px",
+                }}
+              >
+                <input
+                  type="text"
+                  placeholder="Document Label (e.g. Aadhar, Photo)"
+                  value={docLabel}
+                  onChange={(e) => setDocLabel(e.target.value)}
+                  style={{
+                    padding: "8px",
+                    border: "1px solid #ccc",
+                    borderRadius: "6px",
+                    flex: "1",
+                    minWidth: "200px",
+                  }}
+                />
+                <input
+                  type="file"
+                  multiple
+                  accept=".pdf,.jpg,.jpeg,.png,.webp"
+                  onChange={(e) =>
+                    setSelectedFiles(Array.from(e.target.files || []))
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={handleUpload}
+                  disabled={uploading}
+                  className="primary"
+                  style={{ padding: "8px 16px", cursor: "pointer" }}
+                >
+                  {uploading ? "Uploading..." : "Upload"}
+                </button>
+              </div>
+
+              {docMsg && (
+                <p
+                  style={{
+                    color: docMsg.includes("✅") ? "#16a34a" : "#dc2626",
+                    fontSize: "13px",
+                    marginBottom: "10px",
+                  }}
+                >
+                  {docMsg}
+                </p>
+              )}
+
+              {docs.length === 0 ? (
+                <p
+                  style={{
+                    padding: "20px",
+                    textAlign: "center",
+                    color: "#888",
+                    background: "var(--paper)",
+                    borderRadius: "8px",
+                  }}
+                >
+                  Koi document upload nahi kiya.
+                </p>
+              ) : (
+                <div style={{ overflowX: "auto" }}>
+                  <table
+                    className="users-table"
+                    style={{ width: "100%", minWidth: "400px" }}
+                  >
+                    <thead>
+                      <tr>
+                        <th>Label</th>
+                        <th>File Name</th>
+                        <th>Uploaded</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {docs.map((d) => (
+                        <tr key={d._id}>
+                          <td>{d.label}</td>
+                          <td>{d.originalName}</td>
+                          <td>{new Date(d.uploadedAt).toLocaleDateString()}</td>
+                          <td>
+                            <button
+                              type="button"
+                              onClick={() => handleViewDoc(d._id)}
+                              style={{
+                                marginRight: "8px",
+                                padding: "4px 10px",
+                                cursor: "pointer",
+                                border: "1px solid #ccc",
+                                borderRadius: "4px",
+                                background: "#fff",
+                              }}
+                            >
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDoc(d._id)}
+                              style={{
+                                padding: "4px 10px",
+                                cursor: "pointer",
+                                border: "1px solid #fca5a5",
+                                borderRadius: "4px",
+                                background: "#fef2f2",
+                                color: "#dc2626",
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </div>
         </main>
       </div>
