@@ -8,6 +8,8 @@ import {
   issueUserCredentials,
   generateUserRollNumber,
   assignUserEnrollmentNumber,
+  getTraineeDocuments,
+  fetchTraineeDocumentBlob,
 } from "../../utils/api.js";
 import CredentialReveal from "../../components/admin/CredentialReveal.jsx";
 
@@ -24,6 +26,10 @@ export default function UsersVerified() {
   const [issuingUserId, setIssuingUserId] = useState("");
   const [generatingRollNumberId, setGeneratingRollNumberId] = useState("");
   const [assigningEnrollmentId, setAssigningEnrollmentId] = useState("");
+  const [documentsModal, setDocumentsModal] = useState(null);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+  const [documentsError, setDocumentsError] = useState("");
+  const [openingDocumentId, setOpeningDocumentId] = useState("");
 
   useEffect(() => {
     loadUsers();
@@ -125,6 +131,53 @@ export default function UsersVerified() {
       alert("❌ " + err.message);
     } finally {
       setAssigningEnrollmentId("");
+    }
+  };
+
+  const handleViewDocuments = async (user) => {
+    setDocumentsModal({
+      userId: user._id,
+      name: user.nameEnglish || "Trainee",
+      documents: [],
+    });
+    setDocumentsLoading(true);
+    setDocumentsError("");
+    try {
+      const result = await getTraineeDocuments(user._id);
+      setDocumentsModal({
+        userId: user._id,
+        name: result.name || user.nameEnglish || "Trainee",
+        documents: result.documents || [],
+      });
+    } catch (err) {
+      setDocumentsError(err.message || "Failed to fetch trainee documents");
+    } finally {
+      setDocumentsLoading(false);
+    }
+  };
+
+  const handleOpenTraineeDocument = async (document) => {
+    const documentWindow = window.open("about:blank", "_blank");
+    if (!documentWindow) {
+      setDocumentsError("Allow pop-ups to open this document.");
+      return;
+    }
+    documentWindow.opener = null;
+    setOpeningDocumentId(document._id);
+    setDocumentsError("");
+    try {
+      const blob = await fetchTraineeDocumentBlob(
+        documentsModal.userId,
+        document._id,
+      );
+      const objectUrl = URL.createObjectURL(blob);
+      documentWindow.location.replace(objectUrl);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    } catch (err) {
+      documentWindow.close();
+      setDocumentsError(err.message || "Failed to open document");
+    } finally {
+      setOpeningDocumentId("");
     }
   };
 
@@ -262,6 +315,13 @@ export default function UsersVerified() {
                       {issuingUserId === u._id
                         ? "Issuing..."
                         : "Issue ID & password"}
+                    </button>
+                    <button
+                      type="button"
+                      className="table-action"
+                      onClick={() => handleViewDocuments(u)}
+                    >
+                      Documents
                     </button>
                     {!u.traineeRollNumber && (
                       <button
@@ -502,6 +562,74 @@ export default function UsersVerified() {
               </button>
               <button className="primary" onClick={saveEdit} disabled={saving}>
                 {saving ? "Saving..." : "Save"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {documentsModal && (
+        <div
+          className="modal-overlay"
+          onClick={() => {
+            setDocumentsModal(null);
+            setDocumentsError("");
+          }}
+        >
+          <div
+            className="modal-box documents-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="trainee-documents-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3 id="trainee-documents-title">
+              Documents — {documentsModal.name}
+            </h3>
+            {documentsLoading ? (
+              <p>Loading documents...</p>
+            ) : !documentsError && documentsModal.documents.length === 0 ? (
+              <p>No documents uploaded.</p>
+            ) : !documentsError ? (
+              <div className="documents-list">
+                {documentsModal.documents.map((document) => (
+                  <div className="documents-list-item" key={document._id}>
+                    <div>
+                      <strong>{document.label || "Document"}</strong>
+                      <span>
+                        {document.originalName || "Unnamed file"}
+                        {document.uploadedAt
+                          ? ` · ${new Date(document.uploadedAt).toLocaleDateString()}`
+                          : ""}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="table-action"
+                      onClick={() => handleOpenTraineeDocument(document)}
+                      disabled={openingDocumentId === document._id}
+                    >
+                      {openingDocumentId === document._id
+                        ? "Opening..."
+                        : "View"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {documentsError && (
+              <p className="documents-error" role="alert">
+                ❌ {documentsError}
+              </p>
+            )}
+            <div className="modal-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  setDocumentsModal(null);
+                  setDocumentsError("");
+                }}
+              >
+                Close
               </button>
             </div>
           </div>

@@ -1946,25 +1946,39 @@ export async function fetchMyDocumentBlob(docId) {
   const res = await fetch(`${API_BASE_URL}/api/user/documents/${docId}/file`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (!res.ok) throw new Error("Failed to open document");
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.message || "Failed to open document");
+  }
   return await res.blob();
 }
 
 export async function getTraineeDocuments(userId) {
-  const token = localStorage.getItem("rpsf_login_token") || localStorage.getItem("token");
-  const res = await fetch(`${API_BASE_URL}/api/admin/users/${userId}/documents`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  const token = localStorage.getItem("rpsf_login_token");
+  if (!token) throw new Error("Admin session required. Please sign in again.");
+  const res = await fetch(
+    `${API_BASE_URL}/api/admin/users/${userId}/documents`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Failed to fetch documents");
   return data;
 }
 
 export async function fetchTraineeDocumentBlob(userId, docId) {
-  const token = localStorage.getItem("rpsf_login_token") || localStorage.getItem("token");
-  const res = await fetch(`${API_BASE_URL}/api/admin/users/${userId}/documents/${docId}/file`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw new Error("Failed to open document");
+  const token = localStorage.getItem("rpsf_login_token");
+  if (!token) throw new Error("Admin session required. Please sign in again.");
+  const res = await fetch(
+    `${API_BASE_URL}/api/admin/users/${userId}/documents/${docId}/file`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.message || "Failed to open document");
+  }
   return await res.blob();
 }

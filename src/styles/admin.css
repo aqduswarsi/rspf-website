@@ -2556,10 +2556,27 @@ body:has(.modal-overlay) {
 .attendance-error { color: #b91c1c; }
 .attendance-success { color: #15803d; }
 .attendance-report-note { padding: 0 18px 14px; color: var(--muted); font-size: 12px; }
+.documents-modal { max-width: 620px; }
+.documents-list { display: grid; gap: 10px; }
+.documents-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
+}
+.documents-list-item > div { display: grid; gap: 4px; min-width: 0; }
+.documents-list-item strong { color: var(--navy); }
+.documents-list-item span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.documents-error { color: #b91c1c !important; }
 
 @media (max-width: 640px) {
   .attendance-result-heading { align-items: flex-start; flex-direction: column; }
   .attendance-filters { grid-template-columns: 1fr; }
   .attendance-tabs { overflow-x: auto; }
   .attendance-tabs button { white-space: nowrap; }
+  .documents-list-item { align-items: flex-start; flex-direction: column; }
 }

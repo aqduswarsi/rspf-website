@@ -98,7 +98,7 @@ export default function UserProfileUpdate() {
       const data = await getMyDocuments();
       setDocs(data.documents || []);
     } catch (e) {
-      console.error("Docs load failed", e);
+      setDocMsg(`❌ ${e.message || "Failed to fetch documents"}`);
     }
   };
 
@@ -127,11 +127,20 @@ export default function UserProfileUpdate() {
   };
 
   const handleViewDoc = async (docId) => {
+    const documentWindow = window.open("about:blank", "_blank");
+    if (!documentWindow) {
+      setDocMsg("❌ Allow pop-ups to open this document.");
+      return;
+    }
+    documentWindow.opener = null;
     try {
       const blob = await fetchMyDocumentBlob(docId);
-      window.open(URL.createObjectURL(blob), "_blank");
+      const objectUrl = URL.createObjectURL(blob);
+      documentWindow.location.replace(objectUrl);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
     } catch (e) {
-      alert("Document open nahi hua");
+      documentWindow.close();
+      setDocMsg(`❌ ${e.message || "Document open nahi hua"}`);
     }
   };
 
@@ -141,7 +150,7 @@ export default function UserProfileUpdate() {
       await deleteMyDocument(docId);
       await loadDocs();
     } catch (e) {
-      alert("Delete failed");
+      setDocMsg(`❌ ${e.message || "Delete failed"}`);
     }
   };
 
