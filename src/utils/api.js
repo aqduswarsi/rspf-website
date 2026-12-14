@@ -182,6 +182,22 @@ export async function generateUserRollNumber(id) {
   return data;
 }
 
+export async function assignUserEnrollmentNumber(id) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(
+    `${API_BASE_URL}/api/users/${id}/assign-enrollment-number`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || "Failed to assign enrollment number");
+  }
+  return data;
+}
+
 export async function blockUser(id) {
   const token = localStorage.getItem("rpsf_login_token");
   const res = await fetch(`${API_BASE_URL}/api/users/${id}/block`, {

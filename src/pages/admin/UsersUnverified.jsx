@@ -4,6 +4,7 @@ import {
   acceptUser,
   deleteUser,
   getTrainingClasses,
+  getAllCourses,
   updateUser,
 } from "../../utils/api.js";
 import CredentialReveal from "../../components/admin/CredentialReveal.jsx";
@@ -11,6 +12,7 @@ import CredentialReveal from "../../components/admin/CredentialReveal.jsx";
 export default function UsersUnverified() {
   const [users, setUsers] = useState([]);
   const [classes, setClasses] = useState([]);
+  const [courses, setCourses] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -40,12 +42,14 @@ export default function UsersUnverified() {
   const loadUsers = async () => {
     setLoading(true);
     try {
-      const [data, classData] = await Promise.all([
+      const [data, classData, courseData] = await Promise.all([
         getUnverifiedUsers(),
         getTrainingClasses(),
+        getAllCourses(),
       ]);
       setUsers(data);
       setClasses(classData);
+      setCourses(courseData);
       setError("");
     } catch (err) {
       setError(err.message || "Failed to load users");
@@ -66,6 +70,14 @@ export default function UsersUnverified() {
       rank: user.rank || "",
       battalion: user.battalion || "",
       employeeNumber: user.employeeNumber || "",
+      classId: user.classId?._id || user.classId || "",
+      enrollmentNumber: user.enrollmentNumber || "",
+      joiningDate: user.joiningDate
+        ? new Date(user.joiningDate).toISOString().slice(0, 10)
+        : "",
+      enrollmentCourseId:
+        user.enrollmentCourseId?._id || user.enrollmentCourseId || "",
+      enrollmentBatch: user.enrollmentBatch || "",
     });
     setEditError("");
   };
@@ -78,6 +90,10 @@ export default function UsersUnverified() {
         rank: editingUser.rank,
         battalion: editingUser.battalion,
         employeeNumber: editingUser.employeeNumber,
+        classId: editingUser.classId || null,
+        joiningDate: editingUser.joiningDate || null,
+        enrollmentCourseId: editingUser.enrollmentCourseId || null,
+        enrollmentBatch: editingUser.enrollmentBatch,
       });
       setUsers((current) =>
         current.map((user) => (user._id === data._id ? data : user)),
@@ -492,6 +508,100 @@ export default function UsersUnverified() {
                 })
               }
               placeholder="Employee Number"
+            />
+            <label htmlFor="unverified-user-class">Class</label>
+            <select
+              id="unverified-user-class"
+              value={editingUser.classId}
+              onChange={(event) => {
+                const classId = event.target.value || "";
+                const courseMatchesClass = courses.some(
+                  (course) =>
+                    course._id === editingUser.enrollmentCourseId &&
+                    (course.classIds || []).some(
+                      (assignedClassId) =>
+                        (assignedClassId?._id || assignedClassId).toString() ===
+                        classId,
+                    ),
+                );
+                setEditingUser({
+                  ...editingUser,
+                  classId,
+                  enrollmentCourseId: courseMatchesClass
+                    ? editingUser.enrollmentCourseId
+                    : "",
+                });
+              }}
+            >
+              <option value="">No class assigned</option>
+              {classes.map((trainingClass) => (
+                <option key={trainingClass._id} value={trainingClass._id}>
+                  {trainingClass.name}
+                  {trainingClass.isActive === false ? " (Inactive)" : ""}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="unverified-user-enrollment-number">
+              Enrollment Number
+            </label>
+            <input
+              id="unverified-user-enrollment-number"
+              value={editingUser.enrollmentNumber}
+              readOnly
+              placeholder="Assigned automatically on verification"
+            />
+            <label htmlFor="unverified-user-joining-date">Joining date</label>
+            <input
+              id="unverified-user-joining-date"
+              type="date"
+              value={editingUser.joiningDate}
+              onChange={(event) =>
+                setEditingUser({
+                  ...editingUser,
+                  joiningDate: event.target.value,
+                })
+              }
+            />
+            <label htmlFor="unverified-user-enrollment-course">Course</label>
+            <select
+              id="unverified-user-enrollment-course"
+              value={editingUser.enrollmentCourseId}
+              onChange={(event) =>
+                setEditingUser({
+                  ...editingUser,
+                  enrollmentCourseId: event.target.value,
+                })
+              }
+            >
+              <option value="">No course assigned</option>
+              {courses
+                .filter((course) =>
+                  (course.classIds || []).some(
+                    (classId) =>
+                      (classId?._id || classId).toString() ===
+                      editingUser.classId?.toString(),
+                  ),
+                )
+                .map((course) => (
+                  <option key={course._id} value={course._id}>
+                    {course.name}
+                  </option>
+                ))}
+            </select>
+            {!editingUser.classId && (
+              <small>Select a class before assigning an enrollment course.</small>
+            )}
+            <label htmlFor="unverified-user-enrollment-batch">Batch</label>
+            <input
+              id="unverified-user-enrollment-batch"
+              value={editingUser.enrollmentBatch}
+              onChange={(event) =>
+                setEditingUser({
+                  ...editingUser,
+                  enrollmentBatch: event.target.value,
+                })
+              }
+              placeholder="Batch (optional)"
             />
             {editError && <p className="form-error">❌ {editError}</p>}
             <div className="modal-actions">

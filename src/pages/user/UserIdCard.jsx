@@ -289,6 +289,30 @@ export default function UserIdCard() {
                     value={user.registrationNumber || "—"}
                   />
                   <DetailRow
+                    icon="📋"
+                    label="Enrollment No."
+                    value={user.enrollmentNumber || "—"}
+                  />
+                  <DetailRow
+                    icon="📅"
+                    label="Joining Date"
+                    value={
+                      user.joiningDate
+                        ? new Date(user.joiningDate).toLocaleDateString("en-IN")
+                        : "—"
+                    }
+                  />
+                  <DetailRow
+                    icon="📚"
+                    label="Course"
+                    value={user.enrollmentCourseId?.name || "—"}
+                  />
+                  <DetailRow
+                    icon="👥"
+                    label="Batch"
+                    value={user.enrollmentBatch || "—"}
+                  />
+                  <DetailRow
                     icon="🔢"
                     label="Roll No."
                     value={user.traineeRollNumber || "—"}

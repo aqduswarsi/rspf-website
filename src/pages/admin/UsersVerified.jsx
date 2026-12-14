@@ -4,14 +4,17 @@ import {
   blockUser,
   updateUser,
   getTrainingClasses,
+  getAllCourses,
   issueUserCredentials,
   generateUserRollNumber,
+  assignUserEnrollmentNumber,
 } from "../../utils/api.js";
 import CredentialReveal from "../../components/admin/CredentialReveal.jsx";
 
 export default function UsersVerified() {
   const [users, setUsers] = useState([]);
   const [classes, setClasses] = useState([]);
+  const [courses, setCourses] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -20,6 +23,7 @@ export default function UsersVerified() {
   const [credentials, setCredentials] = useState(null);
   const [issuingUserId, setIssuingUserId] = useState("");
   const [generatingRollNumberId, setGeneratingRollNumberId] = useState("");
+  const [assigningEnrollmentId, setAssigningEnrollmentId] = useState("");
 
   useEffect(() => {
     loadUsers();
@@ -28,12 +32,14 @@ export default function UsersVerified() {
   const loadUsers = async () => {
     setLoading(true);
     try {
-      const [data, classData] = await Promise.all([
+      const [data, classData, courseData] = await Promise.all([
         getVerifiedUsers(),
         getTrainingClasses(),
+        getAllCourses(),
       ]);
       setUsers(data);
       setClasses(classData);
+      setCourses(courseData);
       setError("");
     } catch (err) {
       setError(err.message || "Failed to load users");
@@ -46,6 +52,11 @@ export default function UsersVerified() {
     setEditing({
       ...user,
       classId: user.classId?._id || user.classId || "",
+      enrollmentCourseId:
+        user.enrollmentCourseId?._id || user.enrollmentCourseId || "",
+      joiningDate: user.joiningDate
+        ? new Date(user.joiningDate).toISOString().slice(0, 10)
+        : "",
     });
 
   const getClassName = (classId) =>
@@ -101,6 +112,22 @@ export default function UsersVerified() {
     }
   };
 
+  const handleAssignEnrollmentNumber = async (user) => {
+    setAssigningEnrollmentId(user._id);
+    try {
+      const result = await assignUserEnrollmentNumber(user._id);
+      setUsers((current) =>
+        current.map((item) =>
+          item._id === user._id ? result.data : item,
+        ),
+      );
+    } catch (err) {
+      alert("❌ " + err.message);
+    } finally {
+      setAssigningEnrollmentId("");
+    }
+  };
+
   const saveEdit = async () => {
     setSaving(true);
     try {
@@ -118,6 +145,9 @@ export default function UsersVerified() {
         permanentAddress: editing.permanentAddress,
         zone: editing.zone,
         classId: editing.classId || null,
+        joiningDate: editing.joiningDate || null,
+        enrollmentCourseId: editing.enrollmentCourseId || null,
+        enrollmentBatch: editing.enrollmentBatch || "",
       };
       const res = await updateUser(editing._id, updates);
       setUsers(users.map((u) => (u._id === editing._id ? res.data : u)));
@@ -168,6 +198,7 @@ export default function UsersVerified() {
                 <th>Roll No.</th>
                 <th>UIN / PF No.</th>
                 <th>Registration No</th>
+                <th>Enrollment No.</th>
                 <th>Photo</th>
                 <th>Name</th>
                 <th>Designation / Rank</th>
@@ -187,6 +218,7 @@ export default function UsersVerified() {
                   <td>{u.traineeRollNumber || "-"}</td>
                   <td>{u.rollNumber || "-"}</td>
                   <td>{u.registrationNumber || "—"}</td>
+                  <td>{u.enrollmentNumber || "—"}</td>
                   <td>
                     {u.photo ? (
                       <img
@@ -243,12 +275,24 @@ export default function UsersVerified() {
                           : "Generate Roll No."}
                       </button>
                     )}
+                    {!u.enrollmentNumber && (
+                      <button
+                        type="button"
+                        className="table-action"
+                        onClick={() => handleAssignEnrollmentNumber(u)}
+                        disabled={assigningEnrollmentId === u._id}
+                      >
+                        {assigningEnrollmentId === u._id
+                          ? "Assigning..."
+                          : "Assign Enrollment No."}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan="14" className="empty-row">
+                  <td colSpan="15" className="empty-row">
                     No verified users
                   </td>
                 </tr>
@@ -371,9 +415,25 @@ export default function UsersVerified() {
             <select
               id="verified-user-class"
               value={editing.classId || ""}
-              onChange={(e) =>
-                setEditing({ ...editing, classId: e.target.value || null })
-              }
+              onChange={(e) => {
+                const classId = e.target.value || "";
+                const courseMatchesClass = courses.some(
+                  (course) =>
+                    course._id === editing.enrollmentCourseId &&
+                    (course.classIds || []).some(
+                      (assignedClassId) =>
+                        (assignedClassId?._id || assignedClassId).toString() ===
+                        classId,
+                    ),
+                );
+                setEditing({
+                  ...editing,
+                  classId,
+                  enrollmentCourseId: courseMatchesClass
+                    ? editing.enrollmentCourseId
+                    : "",
+                });
+              }}
             >
               <option value="">No class assigned</option>
               {classes.map((trainingClass) => (
@@ -383,6 +443,59 @@ export default function UsersVerified() {
                 </option>
               ))}
             </select>
+            <label htmlFor="verified-user-enrollment-number">
+              Enrollment Number
+            </label>
+            <input
+              id="verified-user-enrollment-number"
+              value={editing.enrollmentNumber || ""}
+              readOnly
+              placeholder="Assigned automatically on verification"
+            />
+            <label htmlFor="verified-user-joining-date">Joining date</label>
+            <input
+              id="verified-user-joining-date"
+              type="date"
+              value={editing.joiningDate || ""}
+              onChange={(e) =>
+                setEditing({ ...editing, joiningDate: e.target.value })
+              }
+            />
+            <label htmlFor="verified-user-enrollment-course">Course</label>
+            <select
+              id="verified-user-enrollment-course"
+              value={editing.enrollmentCourseId || ""}
+              onChange={(e) =>
+                setEditing({
+                  ...editing,
+                  enrollmentCourseId: e.target.value,
+                })
+              }
+            >
+              <option value="">No course assigned</option>
+              {courses
+                .filter((course) =>
+                  (course.classIds || []).some(
+                    (classId) =>
+                      (classId?._id || classId).toString() ===
+                      editing.classId?.toString(),
+                  ),
+                )
+                .map((course) => (
+                  <option key={course._id} value={course._id}>
+                    {course.name}
+                  </option>
+                ))}
+            </select>
+            <label htmlFor="verified-user-enrollment-batch">Batch</label>
+            <input
+              id="verified-user-enrollment-batch"
+              value={editing.enrollmentBatch || ""}
+              onChange={(e) =>
+                setEditing({ ...editing, enrollmentBatch: e.target.value })
+              }
+              placeholder="Batch (optional)"
+            />
             <div className="modal-actions">
               <button onClick={() => setEditing(null)} disabled={saving}>
                 Cancel

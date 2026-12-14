@@ -237,6 +237,38 @@ export default function UserDashboard() {
                   </tr>
                   <tr>
                     <td style={{ color: "var(--navy)", fontWeight: 600 }}>
+                      Enrollment Number
+                    </td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.enrollmentNumber || "—"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ color: "var(--navy)", fontWeight: 600 }}>
+                      Joining Date
+                    </td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {formatDate(user?.joiningDate)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ color: "var(--navy)", fontWeight: 600 }}>
+                      Enrollment Course
+                    </td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.enrollmentCourseId?.name || "—"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ color: "var(--navy)", fontWeight: 600 }}>
+                      Batch
+                    </td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.enrollmentBatch || "—"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ color: "var(--navy)", fontWeight: 600 }}>
                       Roll No.
                     </td>
                     <td style={{ color: "var(--ink)" }}>
