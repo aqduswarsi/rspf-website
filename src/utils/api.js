@@ -1817,3 +1817,64 @@ export async function deleteFacultyMember(id) {
   if (!res.ok) throw new Error(data.message || "Failed to delete faculty member");
   return data;
 }
+
+// ===== Attendance =====
+async function attendanceRequest(path, options = {}) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const headers = { Authorization: `Bearer ${token}` };
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  const response = await fetch(`${API_BASE_URL}/api${path}`, {
+    ...options,
+    headers,
+    ...(options.body !== undefined
+      ? { body: JSON.stringify(options.body) }
+      : {}),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || "Attendance request failed");
+  }
+  return data;
+}
+
+function attendanceQuery(params = {}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") {
+      query.set(key, String(value));
+    }
+  }
+  const serialized = query.toString();
+  return serialized ? `?${serialized}` : "";
+}
+
+export async function getAttendanceSheet(params = {}) {
+  return attendanceRequest(`/attendance/sheet${attendanceQuery(params)}`);
+}
+
+export async function saveAttendance(payload) {
+  return attendanceRequest("/attendance", { method: "POST", body: payload });
+}
+
+export async function updateAttendance(id, payload) {
+  return attendanceRequest(`/attendance/${id}`, {
+    method: "PUT",
+    body: payload,
+  });
+}
+
+export async function getAttendanceList(params = {}) {
+  return attendanceRequest(`/attendance${attendanceQuery(params)}`);
+}
+
+export async function getMonthlyAttendanceReport(params = {}) {
+  return attendanceRequest(
+    `/attendance/report/monthly${attendanceQuery(params)}`,
+  );
+}
+
+export async function getAttendancePercentageReport(params = {}) {
+  return attendanceRequest(
+    `/attendance/report/percentage${attendanceQuery(params)}`,
+  );
+}

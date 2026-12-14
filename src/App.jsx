@@ -48,6 +48,7 @@ import UserFeedback from "./pages/user/UserFeedback";
 import UserGallery from "./pages/user/UserGallery";
 import ManageGuestLectures from "./pages/admin/ManageGuestLectures";
 import AdminFacultyMembers from "./pages/admin/AdminFacultyMembers";
+import Attendance from "./pages/admin/Attendance";
 
 function PublicLayout({ children }) {
   return (
@@ -98,16 +99,16 @@ export default function App() {
             path="/admin/guest-lectures"
             element={<ManageGuestLectures />}
           />
-          <Route
-            path="faculty-members"
-            element={<AdminFacultyMembers />}
-          />
+          <Route path="faculty-members" element={<AdminFacultyMembers />} />
 
           {/* Users Management */}
           <Route path="users/unverified" element={<UsersUnverified />} />
           <Route path="users/verified" element={<UsersVerified />} />
           <Route path="users/add" element={<AddUser />} />
           <Route path="roll-list" element={<RollList />} />
+
+          {/* ATTENDANCE ROUTE ADD KIYA HAI YAHAN */}
+          <Route path="attendance" element={<Attendance />} />
 
           {/* Data Entry */}
           <Route path="data-entry" element={<AdminDataEntry />} />
@@ -133,10 +134,7 @@ export default function App() {
           {/* Exam Management */}
           <Route path="exam/questions" element={<ManageQuestion />} />
           <Route path="exam/manage" element={<ManageExam />} />
-          <Route
-            path="exam/registrations"
-            element={<ExamRegistrations />}
-          />
+          <Route path="exam/registrations" element={<ExamRegistrations />} />
           <Route path="exam/results" element={<ManageResult />} />
           <Route path="exam/non-printed" element={<NonPrintedResult />} />
           <Route path="exam/printed" element={<PrintedResult />} />
@@ -153,7 +151,6 @@ export default function App() {
           <Route path="change-password" element={<ChangePassword />} />
           <Route path="contact-details" element={<AddContactDetails />} />
 
-          {/* Catch-all for unmatched routes. */}
           <Route path="*" element={<AdminDashboard />} />
         </Route>
 
