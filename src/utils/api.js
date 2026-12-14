@@ -3,6 +3,12 @@
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL || "https://rspf-backend.onrender.com";
 
+function getEducationReadToken() {
+  return localStorage.getItem("rpsf_login_role") === "user"
+    ? localStorage.getItem("rpsf_user_token")
+    : localStorage.getItem("rpsf_login_token");
+}
+
 // ==================== ADMIN AUTH ====================
 
 export async function adminLogin(email, password) {
@@ -133,14 +139,46 @@ export async function updateUser(id, updates) {
   return data;
 }
 
-export async function acceptUser(id) {
+export async function acceptUser(id, classId) {
   const token = localStorage.getItem("rpsf_login_token");
   const res = await fetch(`${API_BASE_URL}/api/users/${id}/accept`, {
     method: "PATCH",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ classId }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Failed to accept.");
+  return data;
+}
+
+export async function issueUserCredentials(id) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(
+    `${API_BASE_URL}/api/users/${id}/issue-credentials`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to issue credentials");
+  return data;
+}
+
+export async function generateUserRollNumber(id) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(
+    `${API_BASE_URL}/api/users/${id}/generate-roll-number`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to generate roll number");
   return data;
 }
 
@@ -178,11 +216,11 @@ export async function getStats() {
 
 // ==================== USER AUTH ====================
 
-export async function userLogin(phone, password) {
+export async function userLogin(loginId, password) {
   const response = await fetch(`${API_BASE_URL}/api/user/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ phone, password }),
+    body: JSON.stringify({ loginId, phone: loginId, password }),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -218,7 +256,11 @@ export async function updateUserProfile(updates) {
   return data;
 }
 
-export async function changeUserPassword(newPassword, confirmPassword) {
+export async function changeUserPassword(
+  currentPassword,
+  newPassword,
+  confirmPassword,
+) {
   const token = localStorage.getItem("rpsf_user_token");
   const res = await fetch(`${API_BASE_URL}/api/user/change-password`, {
     method: "PUT",
@@ -226,10 +268,13 @@ export async function changeUserPassword(newPassword, confirmPassword) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ newPassword, confirmPassword }),
+    body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Failed to change password");
+  if (data.token) localStorage.setItem("rpsf_user_token", data.token);
+  localStorage.setItem("rpsf_must_change_password", "false");
+  window.dispatchEvent(new Event("rpsf-password-changed"));
   return data;
 }
 
@@ -555,7 +600,7 @@ export async function publicRegister(data) {
 
 // ==================== COURSES ====================
 
-export async function createCourse(name) {
+export async function createCourse(name, classIds = []) {
   const token = localStorage.getItem("rpsf_login_token");
   const res = await fetch(`${API_BASE_URL}/api/education/courses`, {
     method: "POST",
@@ -563,7 +608,7 @@ export async function createCourse(name) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, classIds }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Failed to create course");
@@ -571,13 +616,16 @@ export async function createCourse(name) {
 }
 
 export async function getAllCourses() {
-  const res = await fetch(`${API_BASE_URL}/api/education/courses`);
+  const token = getEducationReadToken();
+  const res = await fetch(`${API_BASE_URL}/api/education/courses`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   const data = await res.json().catch(() => []);
   if (!res.ok) throw new Error(data.message || "Failed to load courses");
   return data;
 }
 
-export async function updateCourse(id, name) {
+export async function updateCourse(id, name, classIds = []) {
   const token = localStorage.getItem("rpsf_login_token");
   const res = await fetch(`${API_BASE_URL}/api/education/courses/${id}`, {
     method: "PUT",
@@ -585,7 +633,7 @@ export async function updateCourse(id, name) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, classIds }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Failed to update course");
@@ -600,6 +648,48 @@ export async function deleteCourse(id) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Failed to delete");
+  return data;
+}
+
+// ==================== TRAINING CLASSES ====================
+
+export async function getTrainingClasses() {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(`${API_BASE_URL}/api/education/classes`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => []);
+  if (!res.ok) throw new Error(data.message || "Failed to load classes");
+  return data;
+}
+
+export async function createTrainingClass(name) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(`${API_BASE_URL}/api/education/classes`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ name }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to create class");
+  return data;
+}
+
+export async function updateTrainingClass(id, updates) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(`${API_BASE_URL}/api/education/classes/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(updates),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to update class");
   return data;
 }
 
@@ -621,10 +711,13 @@ export async function createSubject(name, courseId) {
 }
 
 export async function getAllSubjects(courseId) {
+  const token = getEducationReadToken();
   const url = courseId
     ? `${API_BASE_URL}/api/education/subjects?courseId=${courseId}`
     : `${API_BASE_URL}/api/education/subjects`;
-  const res = await fetch(url);
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   const data = await res.json().catch(() => []);
   if (!res.ok) throw new Error(data.message || "Failed to load subjects");
   return data;
@@ -674,13 +767,16 @@ export async function createLesson(data) {
 }
 
 export async function getAllLessons(courseId, subjectId) {
+  const token = getEducationReadToken();
   let url = `${API_BASE_URL}/api/education/lessons`;
   const params = [];
   if (courseId) params.push(`courseId=${courseId}`);
   if (subjectId) params.push(`subjectId=${subjectId}`);
   if (params.length) url += `?${params.join("&")}`;
 
-  const res = await fetch(url);
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   const data = await res.json().catch(() => []);
   if (!res.ok) throw new Error(data.message || "Failed to load lessons");
   return data;
@@ -730,14 +826,18 @@ export async function createQuestion(data) {
 }
 
 export async function getAllQuestions(filters = {}) {
+  const token = getEducationReadToken();
   let url = `${API_BASE_URL}/api/education/exam/questions`;
   const params = [];
   if (filters.courseId) params.push(`courseId=${filters.courseId}`);
+  if (filters.classId) params.push(`classId=${filters.classId}`);
   if (filters.subjectId) params.push(`subjectId=${filters.subjectId}`);
   if (filters.type) params.push(`type=${filters.type}`);
   if (params.length) url += `?${params.join("&")}`;
 
-  const res = await fetch(url);
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   const data = await res.json().catch(() => []);
   if (!res.ok) throw new Error(data.message || "Failed to load questions");
   return data;
@@ -970,6 +1070,36 @@ export async function submitUserExam(id, answers) {
   return data;
 }
 
+export async function getUserExamRegistrationForms() {
+  const token = localStorage.getItem("rpsf_user_token");
+  const res = await fetch(`${API_BASE_URL}/api/user/exam-registrations`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || "Failed to load exam registration forms");
+  }
+  return data;
+}
+
+export async function submitUserExamRegistration(examId, otherDetails) {
+  const token = localStorage.getItem("rpsf_user_token");
+  const res = await fetch(
+    `${API_BASE_URL}/api/user/exams/${examId}/registration`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ otherDetails }),
+    },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to submit registration");
+  return data;
+}
+
 // ==================== USER RESULTS ====================
 
 export async function getMyResults() {
@@ -1085,6 +1215,57 @@ export async function updateExam(id, updates) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Failed to update exam");
+  return data;
+}
+
+export async function getAdminExamRegistrations({ examId = "", status = "" } = {}) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const params = new URLSearchParams();
+  if (examId) params.set("examId", examId);
+  if (status) params.set("status", status);
+  const query = params.toString();
+  const res = await fetch(
+    `${API_BASE_URL}/api/education/exam-registrations${query ? `?${query}` : ""}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to load registrations");
+  return data;
+}
+
+export async function reviewAdminExamRegistration(id, status, adminNote = "") {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(
+    `${API_BASE_URL}/api/education/exam-registrations/${id}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ status, adminNote }),
+    },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to review registration");
+  return data;
+}
+
+export async function bulkApproveExamRegistrations(ids) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const res = await fetch(
+    `${API_BASE_URL}/api/education/exam-registrations/bulk-approve`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ ids }),
+    },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to approve registrations");
   return data;
 }
 

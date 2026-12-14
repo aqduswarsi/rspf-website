@@ -1,7 +1,12 @@
 import { useState, useEffect } from "react";
 import UserSidebar from "../../components/user/UserSidebar";
 import UserTopbar from "../../components/user/UserTopbar";
-import { getAllCourses, getAllSubjects, getAllLessons } from "../../utils/api.js";
+import {
+  getAllCourses,
+  getAllSubjects,
+  getAllLessons,
+  getUserProfile,
+} from "../../utils/api.js";
 
 export default function UserReadCourse() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -11,7 +16,9 @@ export default function UserReadCourse() {
   const [courseId, setCourseId] = useState("");
   const [subjectId, setSubjectId] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadingSubjects, setLoadingSubjects] = useState(false);
   const [loadingLessons, setLoadingLessons] = useState(false);
+  const [hasClass, setHasClass] = useState(null);
   const [message, setMessage] = useState("");
   const [lessonSearch, setLessonSearch] = useState("");
 
@@ -22,7 +29,11 @@ export default function UserReadCourse() {
   const loadCourses = async () => {
     try {
       setLoading(true);
-      const data = await getAllCourses();
+      const [profile, data] = await Promise.all([
+        getUserProfile(),
+        getAllCourses(),
+      ]);
+      setHasClass(Boolean(profile.classId));
       setCourses(data);
     } catch (err) {
       setMessage(err.message);
@@ -40,10 +51,13 @@ export default function UserReadCourse() {
     if (!cid) return;
 
     try {
+      setLoadingSubjects(true);
       const data = await getAllSubjects(cid);
       setSubjects(data);
     } catch (err) {
       setMessage(err.message);
+    } finally {
+      setLoadingSubjects(false);
     }
   };
 
@@ -107,6 +121,18 @@ export default function UserReadCourse() {
               </p>
             )}
 
+            {!loading && hasClass === false && (
+              <p className="form-message" role="status">
+                No class is assigned to your account yet. Please contact an
+                administrator to get access to course material.
+              </p>
+            )}
+            {!loading && hasClass && courses.length === 0 && (
+              <p className="form-message" role="status">
+                No courses are available for your class yet.
+              </p>
+            )}
+
             {/* Course Selector */}
             <div style={{ marginBottom: "20px" }}>
               <label
@@ -137,6 +163,12 @@ export default function UserReadCourse() {
                 ))}
               </select>
             </div>
+
+            {courseId && !loadingSubjects && subjects.length === 0 && (
+              <p className="form-message" role="status">
+                No subjects are available for this course yet.
+              </p>
+            )}
 
             {/* Subject Selector */}
             <div style={{ marginBottom: "24px" }}>
@@ -199,6 +231,16 @@ export default function UserReadCourse() {
                 }}
               >
                 Loading lessons...
+              </p>
+            ) : loadingSubjects ? (
+              <p
+                style={{
+                  padding: "40px",
+                  textAlign: "center",
+                  color: "var(--muted)",
+                }}
+              >
+                Loading subjects...
               </p>
             ) : !subjectId ? (
               <p

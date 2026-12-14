@@ -16,14 +16,17 @@ export default function Login() {
 
   const detectType = (value) => {
     if (value.includes("@")) return "admin";
-    if (/^\d{10}$/.test(value)) return "user";
+    if (/^\d{10}$/.test(value) || /^RPSF-\d{4}-\d{4,}$/i.test(value)) {
+      return "user";
+    }
     return "unknown";
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const { input, password } = form;
+    const input = form.input.trim();
+    const { password } = form;
 
     if (!input || !password) {
       setError("Please enter both fields.");
@@ -47,11 +50,19 @@ export default function Login() {
         localStorage.setItem("rpsf_user_token", data.token);
         localStorage.setItem("rpsf_user_name", data.user?.name || input);
         localStorage.setItem("rpsf_login_role", "user");
+        localStorage.setItem(
+          "rpsf_must_change_password",
+          String(data.user?.mustChangePassword === true),
+        );
         localStorage.removeItem("rpsf_login_token");
-        navigate("/user/dashboard");
+        navigate(
+          data.user?.mustChangePassword
+            ? "/user/change-password"
+            : "/user/dashboard",
+        );
       } else {
         setError(
-          "Please enter a valid email (admin) or 10-digit phone (member).",
+          "Enter an admin email, trainee registration number, or 10-digit mobile.",
         );
       }
     } catch (err) {
@@ -90,8 +101,8 @@ export default function Login() {
               Email and password
             </div>
             <div className="lf-item">
-              <span className="lf-label">Member</span>
-              Phone and date of birth (ddmmyyyy)
+              <span className="lf-label">Trainee</span>
+              Registration number or 10-digit mobile
             </div>
             <div className="lf-item">
               <span className="lf-label">Access</span>
@@ -113,12 +124,12 @@ export default function Login() {
           <div className="login-card">
             <div className="login-card-header">
               <h3>Portal Login</h3>
-              <p>Sign in with Email (Admin) or Phone (Member)</p>
+              <p>Sign in with admin email, trainee ID, or mobile</p>
             </div>
 
             <form onSubmit={handleSubmit} className="login-form">
               <div className="form-group">
-                <label htmlFor="input">Email or Phone</label>
+                <label htmlFor="input">Email, Registration Number, or Mobile</label>
                 <input
                   id="input"
                   type="text"
@@ -130,11 +141,12 @@ export default function Login() {
                   required
                 />
                 <small className="field-hint">
-                  {form.input.includes("@")
+                  {form.input.trim().includes("@")
                     ? "Admin mode detected"
-                    : /^\d{10}$/.test(form.input)
-                      ? "Member mode detected"
-                      : "Enter email for admin or 10-digit phone for member"}
+                    : /^\d{10}$/.test(form.input.trim()) ||
+                        /^RPSF-\d{4}-\d{4,}$/i.test(form.input.trim())
+                      ? "Trainee mode detected"
+                      : "Enter admin email, trainee registration number, or 10-digit mobile"}
                 </small>
               </div>
 
@@ -161,7 +173,7 @@ export default function Login() {
                   </button>
                 </div>
                 <small className="field-hint">
-                  Member password is date of birth (ddmmyyyy)
+                  Existing members may use DOB (ddmmyyyy); new members use their temporary password
                 </small>
               </div>
 

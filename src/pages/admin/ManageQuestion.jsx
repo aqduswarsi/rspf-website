@@ -7,6 +7,7 @@ import {
   deleteQuestion,
   getAllCourses,
   getAllSubjects,
+  getTrainingClasses,
   translateText,
 } from "../../utils/api.js";
 
@@ -21,12 +22,16 @@ export default function ManageQuestion() {
     optionsHindi: ["", "", "", ""],
     correctAnswer: "",
     courseId: "",
+    classId: "",
     subjectId: "",
   });
   const [courses, setCourses] = useState([]);
+  const [classes, setClasses] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [filteredSubjects, setFilteredSubjects] = useState([]);
   const [questions, setQuestions] = useState([]);
+  const [courseLoadError, setCourseLoadError] = useState("");
+  const [initialLoadError, setInitialLoadError] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -49,20 +54,41 @@ export default function ManageQuestion() {
   }, []);
 
   const loadInitialData = async () => {
-    try {
-      const [coursesData, subjectsData, questionsData] = await Promise.all([
-        getAllCourses(),
+    const [coursesResult, subjectsResult, questionsResult, classesResult] =
+      await Promise.allSettled([
+        getAllCourses().catch((err) => {
+          throw err;
+        }),
         getAllSubjects(),
         getAllQuestions(),
+        getTrainingClasses(),
       ]);
-      setCourses(coursesData);
-      setSubjects(subjectsData);
-      setQuestions(questionsData);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
+
+    if (coursesResult.status === "fulfilled") {
+      setCourses(coursesResult.value);
+      setCourseLoadError("");
+    } else {
+      setCourses([]);
+      setCourseLoadError(coursesResult.reason?.message || "Failed to load courses");
     }
+
+    setSubjects(subjectsResult.status === "fulfilled" ? subjectsResult.value : []);
+    setQuestions(
+      questionsResult.status === "fulfilled" ? questionsResult.value : [],
+    );
+    setClasses(classesResult.status === "fulfilled" ? classesResult.value : []);
+
+    const failures = [
+      ["Courses", coursesResult],
+      ["Subjects", subjectsResult],
+      ["Questions", questionsResult],
+      ["Classes", classesResult],
+    ]
+      .filter(([, result]) => result.status === "rejected")
+      .map(([label, result]) => `${label}: ${result.reason?.message || "failed"}`);
+
+    setInitialLoadError(failures.join(" | "));
+    setLoading(false);
   };
 
   const loadQuestions = async () => {
@@ -84,7 +110,7 @@ export default function ManageQuestion() {
 
   // Form course change
   const handleCourseChange = (courseId) => {
-    setForm({ ...form, courseId, subjectId: "" });
+    setForm({ ...form, courseId, classId: "", subjectId: "" });
     setFilteredSubjects(
       subjects.filter((s) => (s.courseId?._id || s.courseId) === courseId),
     );
@@ -155,6 +181,7 @@ export default function ManageQuestion() {
       optionsHindi: ["", "", "", ""],
       correctAnswer: "",
       courseId: "",
+      classId: "",
       subjectId: "",
     });
     setFilteredSubjects([]);
@@ -163,8 +190,13 @@ export default function ManageQuestion() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.question.trim() || !form.courseId || !form.subjectId) {
-      setMessage("❌ Question, Course and Subject are required");
+    if (
+      !form.question.trim() ||
+      !form.courseId ||
+      !form.classId ||
+      !form.subjectId
+    ) {
+      setMessage("❌ Question, Course, Class and Subject are required");
       return;
     }
 
@@ -207,6 +239,7 @@ export default function ManageQuestion() {
             ? form.correctAnswer.trim()
             : form.correctAnswer,
       courseId: form.courseId,
+      classId: form.classId,
       subjectId: form.subjectId,
     };
 
@@ -229,6 +262,7 @@ export default function ManageQuestion() {
 
   const handleEdit = (q) => {
     const cid = q.courseId?._id || q.courseId;
+    const clid = q.classId?._id || q.classId || "";
     const sid = q.subjectId?._id || q.subjectId;
 
     setForm({
@@ -245,6 +279,7 @@ export default function ManageQuestion() {
           : ["", "", "", ""],
       correctAnswer: q.correctAnswer || "",
       courseId: cid,
+      classId: clid,
       subjectId: sid,
     });
     setFilteredSubjects(
@@ -596,6 +631,46 @@ export default function ManageQuestion() {
               </option>
             ))}
           </select>
+          {courseLoadError && (
+            <small style={{ color: "#b91c1c" }}>
+              Courses could not be loaded: {courseLoadError}
+            </small>
+          )}
+          {!courseLoadError && !courses.length && !loading && (
+            <small>No courses found. Add a course from Manage Course first.</small>
+          )}
+          {initialLoadError && (
+            <small style={{ color: "#b91c1c" }}>{initialLoadError}</small>
+          )}
+
+          <label>Select Class</label>
+          <select
+            name="classId"
+            value={form.classId}
+            onChange={handleChange}
+            disabled={!form.courseId}
+            required
+          >
+            <option value="">-- Select Class --</option>
+            {classes
+              .filter((trainingClass) =>
+                (courses.find((course) => course._id === form.courseId)
+                  ?.classIds || []
+                ).some((id) => (id?._id || id) === trainingClass._id),
+              )
+              .map((trainingClass) => (
+                <option key={trainingClass._id} value={trainingClass._id}>
+                  {trainingClass.name}
+                  {trainingClass.isActive === false ? " (Inactive)" : ""}
+                </option>
+              ))}
+          </select>
+          {form.courseId &&
+            !(courses.find((course) => course._id === form.courseId)
+              ?.classIds || []
+            ).length && (
+              <small>No classes are assigned to this course yet.</small>
+            )}
 
           <label>Select Subject</label>
           <select

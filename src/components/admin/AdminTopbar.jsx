@@ -18,6 +18,7 @@ export default function AdminTopbar({ onMenuClick }) {
     "/admin/events": "Add Events",
     "/admin/news": "Add News",
     "/admin/gallery": "Gallery",
+    "/admin/education/classes": "Manage Class",
     "/admin/education/courses": "Manage Course",
     "/admin/education/subjects": "Manage Subject",
     "/admin/education/lessons/add": "Manage Lessons",

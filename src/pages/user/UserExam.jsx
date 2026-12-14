@@ -7,6 +7,9 @@ import {
   submitUserExam,
   submitReattemptRequest,
   getMyReattemptRequests,
+  getUserProfile,
+  getUserExamRegistrationForms,
+  submitUserExamRegistration,
 } from "../../utils/api.js";
 
 const questionTypes = [
@@ -15,6 +18,14 @@ const questionTypes = [
   { type: "MCQ", color: "#1d4ed8" },
   { type: "Written", color: "#7e22ce" },
 ];
+
+const withRequestPath = async (path, request) => {
+  try {
+    return await request();
+  } catch (error) {
+    throw new Error(`${path}: ${error.message}`, { cause: error });
+  }
+};
 
 // 👇 NEW: Countdown component
 function Countdown({ targetDate, onEnd }) {
@@ -47,6 +58,14 @@ function Countdown({ targetDate, onEnd }) {
 export default function UserExam() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [exams, setExams] = useState([]);
+  const [registrationForms, setRegistrationForms] = useState([]);
+  const [traineeName, setTraineeName] = useState("");
+  const [traineeRegistrationNumber, setTraineeRegistrationNumber] = useState("");
+  const [traineeRollNumber, setTraineeRollNumber] = useState("");
+  const [registrationDetails, setRegistrationDetails] = useState({});
+  const [registrationSavingId, setRegistrationSavingId] = useState("");
+  const [registrationMessage, setRegistrationMessage] = useState("");
+  const [hasClass, setHasClass] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedExam, setSelectedExam] = useState(null);
   const [loadingExam, setLoadingExam] = useState(false);
@@ -182,10 +201,25 @@ export default function UserExam() {
   const loadExams = async () => {
     try {
       setLoading(true);
-      const [data, requests] = await Promise.all([
-        getUserExams(),
-        getMyReattemptRequests(),
+      const [data, requests, profile, registrationData] = await Promise.all([
+        withRequestPath("/api/user/exams", getUserExams),
+        withRequestPath(
+          "/api/user/reattempt-requests",
+          getMyReattemptRequests,
+        ),
+        withRequestPath("/api/user/profile", getUserProfile),
+        withRequestPath(
+          "/api/user/exam-registrations",
+          getUserExamRegistrationForms,
+        ),
       ]);
+      setHasClass(Boolean(profile.classId));
+      setTraineeName(registrationData.traineeName || profile.nameEnglish || "");
+      setTraineeRegistrationNumber(registrationData.registrationNumber || "");
+      setTraineeRollNumber(
+        registrationData.traineeRollNumber || profile.traineeRollNumber || "",
+      );
+      setRegistrationForms(registrationData.forms || []);
       const requestPriority = { approved: 1, pending: 2, rejected: 3 };
       const requestStateByExam = new Map();
 
@@ -223,6 +257,37 @@ export default function UserExam() {
       setMessage({ text: err.message, type: "error" });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const submitRegistration = async (form) => {
+    setRegistrationSavingId(String(form.examId));
+    setRegistrationMessage("");
+    try {
+      const details =
+        registrationDetails[String(form.examId)] ??
+        form.registration?.otherDetails ??
+        "";
+      const result = await submitUserExamRegistration(form.examId, details);
+      setRegistrationForms((current) =>
+        current.map((item) =>
+          String(item.examId) === String(form.examId)
+            ? {
+                ...item,
+                registration: {
+                  status: "pending",
+                  otherDetails: details,
+                  adminNote: "",
+                },
+              }
+            : item,
+        ),
+      );
+      setRegistrationMessage(result.message || "Registration submitted.");
+    } catch (error) {
+      setRegistrationMessage(`❌ ${error.message}`);
+    } finally {
+      setRegistrationSavingId("");
     }
   };
 
@@ -507,6 +572,135 @@ export default function UserExam() {
             </div>
           ) : !selectedExam ? (
             <div className="users-page">
+              {!traineeRegistrationNumber && (
+                <p
+                  role="alert"
+                  className="form-message"
+                  style={{ borderColor: "#f87171", color: "#fca5a5" }}
+                >
+                  Your trainee profile does not have a registration number.
+                  Contact an administrator; you cannot apply for an exam until
+                  one is assigned.
+                </p>
+              )}
+
+              {registrationForms.length > 0 && (
+                <section
+                  className="education-panel"
+                  style={{ marginBottom: "20px" }}
+                >
+                  <h2>Exam Registration Forms</h2>
+                  {registrationMessage && (
+                    <p className="form-message">{registrationMessage}</p>
+                  )}
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                      gap: "14px",
+                    }}
+                  >
+                    {registrationForms.map((form) => {
+                      const status = form.registration?.status || "";
+                      const canEdit =
+                        form.windowOpen && (!status || status === "rejected");
+                      const formId = String(form.examId);
+                      return (
+                        <article
+                          key={formId}
+                          className="exam-list-card"
+                          style={{ padding: "18px" }}
+                        >
+                          <h3>{form.title}</h3>
+                          <dl style={{ display: "grid", gap: "6px" }}>
+                            <dt>Trainee name</dt>
+                            <dd>{traineeName}</dd>
+                            <dt>Registration number</dt>
+                            <dd>{traineeRegistrationNumber || "Not assigned"}</dd>
+                            <dt>Roll No.</dt>
+                            <dd>{traineeRollNumber || "Not assigned"}</dd>
+                            <dt>Course</dt>
+                            <dd>{form.courseName}</dd>
+                            <dt>Exam type</dt>
+                            <dd>{form.examType}</dd>
+                            <dt>Exam date</dt>
+                            <dd>
+                              {form.examDate
+                                ? new Date(form.examDate).toLocaleString()
+                                : "—"}
+                            </dd>
+                          </dl>
+
+                          {status === "pending" && (
+                            <p role="status">Registration pending admin review.</p>
+                          )}
+                          {status === "approved" && (
+                            <p role="status">
+                              Registration approved. You may take the exam
+                              during its scheduled window.
+                            </p>
+                          )}
+                          {status === "rejected" && (
+                            <p role="alert">
+                              Registration rejected
+                              {form.registration.adminNote
+                                ? `: ${form.registration.adminNote}`
+                                : "."}
+                            </p>
+                          )}
+                          {status === "rejected" && !form.windowOpen && (
+                            <p>Registration is closed; resubmission is unavailable.</p>
+                          )}
+
+                          {canEdit ? (
+                            <>
+                              <label htmlFor={`registration-details-${formId}`}>
+                                Other details *
+                              </label>
+                              <textarea
+                                id={`registration-details-${formId}`}
+                                value={
+                                  registrationDetails[formId] ??
+                                  form.registration?.otherDetails ??
+                                  ""
+                                }
+                                onChange={(event) =>
+                                  setRegistrationDetails((current) => ({
+                                    ...current,
+                                    [formId]: event.target.value,
+                                  }))
+                                }
+                                maxLength={2000}
+                                rows={3}
+                                required
+                                disabled={!traineeRegistrationNumber}
+                              />
+                              <button
+                                type="button"
+                                className="primary"
+                                disabled={
+                                  !traineeRegistrationNumber ||
+                                  registrationSavingId === formId
+                                }
+                                onClick={() => submitRegistration(form)}
+                              >
+                                {registrationSavingId === formId
+                                  ? "Submitting..."
+                                  : status === "rejected"
+                                    ? "Resubmit registration"
+                                    : "Submit registration"}
+                              </button>
+                            </>
+                          ) : !status ? (
+                            <p>Registration window is closed.</p>
+                          ) : null}
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
               <div className="users-header">
                 <h2>Available Exams</h2>
                 <span style={{ color: "var(--muted)", fontSize: "13px" }}>
@@ -587,7 +781,9 @@ export default function UserExam() {
                     color: "var(--muted)",
                   }}
                 >
-                  No exams available yet.
+                  {hasClass === false
+                    ? "No class is assigned to your account yet. Please contact an administrator."
+                    : "No exams are currently available for your class."}
                 </p>
               ) : filteredExams.length === 0 ? (
                 <p

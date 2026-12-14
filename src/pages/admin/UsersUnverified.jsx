@@ -1,8 +1,16 @@
 import { useState, useEffect, useRef } from "react";
-import { getUnverifiedUsers, acceptUser, deleteUser } from "../../utils/api.js";
+import {
+  getUnverifiedUsers,
+  acceptUser,
+  deleteUser,
+  getTrainingClasses,
+  updateUser,
+} from "../../utils/api.js";
+import CredentialReveal from "../../components/admin/CredentialReveal.jsx";
 
 export default function UsersUnverified() {
   const [users, setUsers] = useState([]);
+  const [classes, setClasses] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -14,6 +22,15 @@ export default function UsersUnverified() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkSaving, setBulkSaving] = useState(false);
   const [bulkAction, setBulkAction] = useState("");
+  const [bulkClassId, setBulkClassId] = useState("");
+  const [acceptingUser, setAcceptingUser] = useState(null);
+  const [acceptingClassId, setAcceptingClassId] = useState("");
+  const [acceptSaving, setAcceptSaving] = useState(false);
+  const [acceptError, setAcceptError] = useState("");
+  const [editingUser, setEditingUser] = useState(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState("");
+  const [credentials, setCredentials] = useState(null);
   const selectAllRef = useRef(null);
 
   useEffect(() => {
@@ -23,8 +40,12 @@ export default function UsersUnverified() {
   const loadUsers = async () => {
     setLoading(true);
     try {
-      const data = await getUnverifiedUsers();
+      const [data, classData] = await Promise.all([
+        getUnverifiedUsers(),
+        getTrainingClasses(),
+      ]);
       setUsers(data);
+      setClasses(classData);
       setError("");
     } catch (err) {
       setError(err.message || "Failed to load users");
@@ -33,14 +54,64 @@ export default function UsersUnverified() {
     }
   };
 
-  const handleAccept = async (id, name) => {
-    if (!window.confirm(`Accept ${name}?`)) return;
+  const handleAccept = (user) => {
+    setAcceptingUser(user);
+    setAcceptingClassId(user.classId?._id || user.classId || "");
+    setAcceptError("");
+  };
+
+  const handleEdit = (user) => {
+    setEditingUser({
+      _id: user._id,
+      rank: user.rank || "",
+      battalion: user.battalion || "",
+      employeeNumber: user.employeeNumber || "",
+    });
+    setEditError("");
+  };
+
+  const saveEdit = async () => {
+    setEditSaving(true);
+    setEditError("");
     try {
-      await acceptUser(id);
-      setUsers(users.filter((u) => u._id !== id));
-      alert(`✅ ${name} accepted`);
+      const { data } = await updateUser(editingUser._id, {
+        rank: editingUser.rank,
+        battalion: editingUser.battalion,
+        employeeNumber: editingUser.employeeNumber,
+      });
+      setUsers((current) =>
+        current.map((user) => (user._id === data._id ? data : user)),
+      );
+      setEditingUser(null);
     } catch (err) {
-      alert("❌ " + err.message);
+      setEditError(err.message || "Failed to update trainee.");
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const confirmAccept = async () => {
+    if (!acceptingClassId) {
+      setAcceptError("Select a class before accepting this trainee.");
+      return;
+    }
+
+    if (!window.confirm(`Accept ${acceptingUser.nameEnglish}?`)) return;
+    setAcceptSaving(true);
+    try {
+      const result = await acceptUser(acceptingUser._id, acceptingClassId);
+      setUsers((current) =>
+        current.filter((user) => user._id !== acceptingUser._id),
+      );
+      setAcceptingUser(null);
+      setCredentials({
+        ...result.credentials,
+        nameEnglish: acceptingUser.nameEnglish || "",
+      });
+    } catch (err) {
+      setAcceptError(err.message || "Failed to accept trainee.");
+    } finally {
+      setAcceptSaving(false);
     }
   };
 
@@ -74,6 +145,7 @@ export default function UsersUnverified() {
         (u.nameEnglish || "").toLowerCase().includes(searchText) ||
         (u.email || "").toLowerCase().includes(searchText) ||
         (u.mobileNumber || "").includes(searchText) ||
+        (u.traineeRollNumber || "").toLowerCase().includes(searchText) ||
         (u.rollNumber || "").toLowerCase().includes(searchText);
 
       const matchesRank = !rankFilter || u.rank === rankFilter;
@@ -126,17 +198,40 @@ export default function UsersUnverified() {
       alert("Please select at least one user.");
       return;
     }
+    if (action === "accept" && !bulkClassId) {
+      alert("Please select a class for the trainees.");
+      return;
+    }
 
     const actionLabel = action === "accept" ? "Accept" : "Reject and delete";
     if (!window.confirm(`${actionLabel} ${selectedIds.length} selected user(s)?`)) return;
 
     setBulkSaving(true);
     const results = await Promise.allSettled(
-      selectedIds.map((id) => (action === "accept" ? acceptUser(id) : deleteUser(id))),
+      selectedIds.map((id) =>
+        action === "accept"
+          ? acceptUser(id, bulkClassId)
+          : deleteUser(id),
+      ),
     );
     const successfulIds = selectedIds.filter(
       (_, index) => results[index].status === "fulfilled",
     );
+    const issuedCredentials =
+      action === "accept"
+        ? results
+            .map((result, index) =>
+              result.status === "fulfilled"
+                ? {
+                    ...result.value.credentials,
+                    nameEnglish:
+                      users.find((user) => user._id === selectedIds[index])
+                        ?.nameEnglish || "",
+                  }
+                : null,
+            )
+            .filter(Boolean)
+        : [];
     const failedCount = results.length - successfulIds.length;
 
     setUsers((current) =>
@@ -146,7 +241,9 @@ export default function UsersUnverified() {
     );
     setSelectedIds([]);
     setBulkAction("");
+    setBulkClassId("");
     setBulkSaving(false);
+    if (issuedCredentials.length) setCredentials(issuedCredentials);
 
     if (failedCount === 0) {
       alert(`✅ ${successfulIds.length} user(s) ${action === "accept" ? "accepted" : "rejected"} successfully.`);
@@ -166,7 +263,10 @@ export default function UsersUnverified() {
               <span className="selected-count">{selectedIds.length} selected</span>
               <select
                 value={bulkAction}
-                onChange={(e) => setBulkAction(e.target.value)}
+                onChange={(e) => {
+                  setBulkAction(e.target.value);
+                  setBulkClassId("");
+                }}
                 className="bulk-action-select"
                 aria-label="Bulk action"
               >
@@ -174,6 +274,22 @@ export default function UsersUnverified() {
                 <option value="accept">Accept Selected</option>
                 <option value="reject">Reject Selected</option>
               </select>
+              {bulkAction === "accept" && (
+                <select
+                  value={bulkClassId}
+                  onChange={(e) => setBulkClassId(e.target.value)}
+                  className="bulk-action-select"
+                  aria-label="Class for accepted trainees"
+                  required
+                >
+                  <option value="">Select class</option>
+                  {classes.map((trainingClass) => (
+                    <option key={trainingClass._id} value={trainingClass._id}>
+                      {trainingClass.name}
+                    </option>
+                  ))}
+                </select>
+              )}
               <button
                 type="button"
                 className="bulk-btn"
@@ -245,9 +361,12 @@ export default function UsersUnverified() {
                   />
                 </th>
                 <th>#</th>
-                <th>Roll No</th>
+                <th>Roll No.</th>
+                <th>UIN / PF No.</th>
+                <th>Registration No</th>
+                <th>Photo</th>
                 <th>Name</th>
-                <th>Rank</th>
+                <th>Designation / Rank</th>
                 <th>Mobile</th>
                 <th>Email</th>
                 <th>Zone</th>
@@ -268,7 +387,25 @@ export default function UsersUnverified() {
                     />
                   </td>
                   <td>{i + 1}</td>
+                  <td>{u.traineeRollNumber || "-"}</td>
                   <td>{u.rollNumber || "-"}</td>
+                  <td>{u.registrationNumber || "—"}</td>
+                  <td>
+                    {u.photo ? (
+                      <img
+                        src={u.photo}
+                        alt={`${u.nameEnglish || "Trainee"} photo`}
+                        style={{
+                          width: "44px",
+                          height: "44px",
+                          objectFit: "cover",
+                          borderRadius: "50%",
+                        }}
+                      />
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                   <td>{u.nameEnglish || "-"}</td>
                   <td>{u.rank || "-"}</td>
                   <td>{u.mobileNumber || "-"}</td>
@@ -282,8 +419,14 @@ export default function UsersUnverified() {
                   </td>
                   <td className="action-cell">
                     <button
+                      className="btn-edit"
+                      onClick={() => handleEdit(u)}
+                    >
+                      Edit
+                    </button>
+                    <button
                       className="btn-accept"
-                      onClick={() => handleAccept(u._id, u.nameEnglish)}
+                      onClick={() => handleAccept(u)}
                     >
                       Accept
                     </button>
@@ -298,7 +441,7 @@ export default function UsersUnverified() {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan="11" className="empty-row">
+                  <td colSpan="14" className="empty-row">
                     No unverified users
                   </td>
                 </tr>
@@ -307,6 +450,120 @@ export default function UsersUnverified() {
           </table>
         </div>
       )}
+
+      {editingUser && (
+        <div
+          className="modal-overlay"
+          onClick={() => !editSaving && setEditingUser(null)}
+        >
+          <div className="modal-box" onClick={(event) => event.stopPropagation()}>
+            <h3>Edit Trainee Details</h3>
+            <label htmlFor="unverified-user-rank">Designation / Rank</label>
+            <input
+              id="unverified-user-rank"
+              value={editingUser.rank}
+              onChange={(event) =>
+                setEditingUser({ ...editingUser, rank: event.target.value })
+              }
+              placeholder="Designation / Rank"
+            />
+            <label htmlFor="unverified-user-battalion">RPSF Battalion</label>
+            <input
+              id="unverified-user-battalion"
+              value={editingUser.battalion}
+              onChange={(event) =>
+                setEditingUser({
+                  ...editingUser,
+                  battalion: event.target.value,
+                })
+              }
+              placeholder="RPSF Battalion"
+            />
+            <label htmlFor="unverified-user-employee-number">
+              Employee Number
+            </label>
+            <input
+              id="unverified-user-employee-number"
+              value={editingUser.employeeNumber}
+              onChange={(event) =>
+                setEditingUser({
+                  ...editingUser,
+                  employeeNumber: event.target.value,
+                })
+              }
+              placeholder="Employee Number"
+            />
+            {editError && <p className="form-error">❌ {editError}</p>}
+            <div className="modal-actions">
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                disabled={editSaving}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="primary"
+                onClick={saveEdit}
+                disabled={editSaving}
+              >
+                {editSaving ? "Saving..." : "Save"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {acceptingUser && (
+        <div
+          className="modal-overlay"
+          onClick={() => setAcceptingUser(null)}
+        >
+          <div className="modal-box" onClick={(event) => event.stopPropagation()}>
+            <h3>Assign Class — {acceptingUser.nameEnglish}</h3>
+            <label htmlFor="accept-trainee-class">Class</label>
+            <select
+              id="accept-trainee-class"
+              value={acceptingClassId}
+              onChange={(event) => setAcceptingClassId(event.target.value)}
+              required
+            >
+              <option value="">Select class</option>
+              {classes.map((trainingClass) => (
+                <option key={trainingClass._id} value={trainingClass._id}>
+                  {trainingClass.name}
+                </option>
+              ))}
+            </select>
+            {classes.length === 0 && (
+              <p>No classes are available. Create a class before accepting trainees.</p>
+            )}
+            {acceptError && <p className="form-error">❌ {acceptError}</p>}
+            <div className="modal-actions">
+              <button
+                type="button"
+                onClick={() => setAcceptingUser(null)}
+                disabled={acceptSaving}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="primary"
+                onClick={confirmAccept}
+                disabled={acceptSaving || classes.length === 0}
+              >
+                {acceptSaving ? "Accepting..." : "Accept Trainee"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      <CredentialReveal
+        credentials={credentials}
+        onClose={() => setCredentials(null)}
+      />
     </div>
   );
 }

@@ -14,11 +14,13 @@ import AddEvents from "./pages/admin/AddEvents";
 import AddNews from "./pages/admin/AddNews";
 import Gallery from "./pages/admin/Gallery";
 import ManageCourse from "./pages/admin/ManageCourse";
+import ManageClass from "./pages/admin/ManageClass";
 import ManageSubject from "./pages/admin/ManageSubject";
 import ManageLessons from "./pages/admin/ManageLessons";
 import AllLessons from "./pages/admin/AllLessons";
 import ManageQuestion from "./pages/admin/ManageQuestion";
 import ManageExam from "./pages/admin/ManageExam";
+import ExamRegistrations from "./pages/admin/ExamRegistrations";
 import ManageResult from "./pages/admin/ManageResult";
 import NonPrintedResult from "./pages/admin/NonPrintedResult";
 import PrintedResult from "./pages/admin/PrintedResult";
@@ -26,6 +28,7 @@ import SupportTickets from "./pages/admin/SupportTickets";
 import ChangePassword from "./pages/admin/ChangePassword";
 import AddContactDetails from "./pages/admin/AddContactDetails";
 import UserDashboard from "./pages/user/UserDashboard";
+import UserAccessGate from "./components/user/UserAccessGate";
 import UserProfileUpdate from "./pages/user/UserProfileUpdate";
 import UserIdCard from "./pages/user/UserIdCard";
 import UserChangePassword from "./pages/user/UserChangePassword";
@@ -119,6 +122,7 @@ export default function App() {
           <Route path="gallery" element={<Gallery />} />
 
           {/* Educational Management */}
+          <Route path="education/classes" element={<ManageClass />} />
           <Route path="education/courses" element={<ManageCourse />} />
           <Route path="education/subjects" element={<ManageSubject />} />
           <Route path="education/lessons/add" element={<ManageLessons />} />
@@ -127,6 +131,10 @@ export default function App() {
           {/* Exam Management */}
           <Route path="exam/questions" element={<ManageQuestion />} />
           <Route path="exam/manage" element={<ManageExam />} />
+          <Route
+            path="exam/registrations"
+            element={<ExamRegistrations />}
+          />
           <Route path="exam/results" element={<ManageResult />} />
           <Route path="exam/non-printed" element={<NonPrintedResult />} />
           <Route path="exam/printed" element={<PrintedResult />} />
@@ -148,21 +156,19 @@ export default function App() {
         </Route>
 
         {/* ============ USER ============ */}
-        <Route path="/user/dashboard" element={<UserDashboard />} />
-        <Route path="/user/feedback" element={<UserFeedback />} />
-        <Route path="/user/gallery" element={<UserGallery />} />
-        <Route path="/user/account/profile" element={<UserProfileUpdate />} />
-        <Route path="/user/account/id-card" element={<UserIdCard />} />
-        <Route path="/user/change-password" element={<UserChangePassword />} />
-
-        {/* ============ USER COURSE ============ */}
-        <Route path="/user/course/read" element={<UserReadCourse />} />
-        <Route path="/user/course/exam" element={<UserExam />} />
-        <Route path="/user/course/result" element={<UserExamResult />} />
-
-        {/* ============ USER SUPPORT ============ */}
-        <Route path="/user/support/open" element={<UserOpenTicket />} />
-        <Route path="/user/support/tickets" element={<UserSupportTicket />} />
+        <Route path="/user" element={<UserAccessGate />}>
+          <Route path="dashboard" element={<UserDashboard />} />
+          <Route path="feedback" element={<UserFeedback />} />
+          <Route path="gallery" element={<UserGallery />} />
+          <Route path="account/profile" element={<UserProfileUpdate />} />
+          <Route path="account/id-card" element={<UserIdCard />} />
+          <Route path="change-password" element={<UserChangePassword />} />
+          <Route path="course/read" element={<UserReadCourse />} />
+          <Route path="course/exam" element={<UserExam />} />
+          <Route path="course/result" element={<UserExamResult />} />
+          <Route path="support/open" element={<UserOpenTicket />} />
+          <Route path="support/tickets" element={<UserSupportTicket />} />
+        </Route>
       </Routes>
     </Router>
   );

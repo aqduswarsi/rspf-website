@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { createBioData } from "../../utils/api.js";
+import { useEffect, useState } from "react";
+import { createBioData, getTrainingClasses } from "../../utils/api.js";
+import CredentialReveal from "../../components/admin/CredentialReveal.jsx";
 
 
 const initialForm = {
@@ -10,6 +11,9 @@ const initialForm = {
   // === 1-2. Identity ===
   rollNumber: "",
   rank: "",
+  battalion: "",
+  employeeNumber: "",
+  classId: "",
 
   // === 3-8. Name & Parents ===
   nameEnglish: "",
@@ -141,7 +145,16 @@ const initialForm = {
 
 export default function AddUser() {
   const [form, setForm] = useState(initialForm);
+  const [classes, setClasses] = useState([]);
+  const [classLoadError, setClassLoadError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [credentials, setCredentials] = useState(null);
+
+  useEffect(() => {
+    getTrainingClasses()
+      .then(setClasses)
+      .catch((error) => setClassLoadError(error.message));
+  }, []);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -193,8 +206,10 @@ const handleSubmit = async (e) => {
     payload.photo = form.photoPreview; // Store the photo preview as a base64 string.
 
     const result = await createBioData(payload);
-    console.log("Saved:", result);
-    alert("✅ BIO Data submitted successfully!");
+    if (!result.credentials?.temporaryPassword) {
+      throw new Error("Trainee saved, but credentials were not returned.");
+    }
+    setCredentials(result.credentials);
     setForm(initialForm);
   } catch (err) {
     console.error("Submit error:", err);
@@ -213,6 +228,10 @@ const handleSubmit = async (e) => {
       <div className="bio-form-header">
         <h2>BIO - DATA</h2>
         <p>RPSF / TC / GKP</p>
+        <CredentialReveal
+          credentials={credentials}
+          onClose={() => setCredentials(null)}
+        />
       </div>
 
       <form onSubmit={handleSubmit} className="bio-form">
@@ -269,21 +288,60 @@ const handleSubmit = async (e) => {
           <h3>Identity</h3>
           <div className="bio-grid">
             <div className="form-field">
-              <label>1. Roll Number / UIN / PF No.</label>
+              <label>Training Class</label>
+              <select
+                name="classId"
+                value={form.classId}
+                onChange={handleChange}
+              >
+                <option value="">No class assigned</option>
+                {classes.map((trainingClass) => (
+                  <option key={trainingClass._id} value={trainingClass._id}>
+                    {trainingClass.name}
+                    {trainingClass.isActive === false ? " (Inactive)" : ""}
+                  </option>
+                ))}
+              </select>
+              {classLoadError && (
+                <small className="form-error">
+                  Could not load classes: {classLoadError}
+                </small>
+              )}
+            </div>
+            <div className="form-field">
+              <label>1. UIN / PF No.</label>
               <input
                 name="rollNumber"
                 value={form.rollNumber}
                 onChange={handleChange}
-                placeholder="Enter roll number / UIN / PF no."
+                placeholder="Enter UIN / PF number"
               />
             </div>
             <div className="form-field">
-              <label>2. Rank</label>
+              <label>2. Designation / Rank</label>
               <input
                 name="rank"
                 value={form.rank}
                 onChange={handleChange}
-                placeholder="Enter rank"
+                placeholder="Enter designation or rank"
+              />
+            </div>
+            <div className="form-field">
+              <label>RPSF Battalion</label>
+              <input
+                name="battalion"
+                value={form.battalion}
+                onChange={handleChange}
+                placeholder="Enter RPSF battalion"
+              />
+            </div>
+            <div className="form-field">
+              <label>Employee Number</label>
+              <input
+                name="employeeNumber"
+                value={form.employeeNumber}
+                onChange={handleChange}
+                placeholder="Enter employee number"
               />
             </div>
           </div>

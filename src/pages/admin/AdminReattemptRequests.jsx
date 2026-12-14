@@ -77,6 +77,7 @@ export default function AdminReattemptRequests() {
       query &&
       ![
         request.userId?.nameEnglish,
+        request.userId?.traineeRollNumber,
         request.userId?.rollNumber,
         request.examId?.title,
         request.reason,
@@ -168,7 +169,7 @@ export default function AdminReattemptRequests() {
               fontSize: "12px",
             }}
           >
-            Search (User, Roll Number, Exam, Reason)
+            Search (User, Roll No., UIN / PF No., Exam, Reason)
           </label>
           <input
             value={searchText}
@@ -347,6 +348,7 @@ export default function AdminReattemptRequests() {
                           fontSize: "11px",
                         }}
                       >
+                        Roll No.: {r.userId?.traineeRollNumber || "-"} • UIN / PF No.:{" "}
                         {r.userId?.rollNumber || "-"}
                       </div>
                     </td>
@@ -494,8 +496,9 @@ export default function AdminReattemptRequests() {
                   fontSize: "12px",
                 }}
               >
-                Roll No: {selected.userId?.rollNumber} • Mobile:{" "}
-                {selected.userId?.mobileNumber}
+                Roll No.: {selected.userId?.traineeRollNumber || "-"} • UIN / PF
+                No.: {selected.userId?.rollNumber || "-"} • Mobile:{" "}
+                {selected.userId?.mobileNumber || "-"}
               </p>
             </div>
 

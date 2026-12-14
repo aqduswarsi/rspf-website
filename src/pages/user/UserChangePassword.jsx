@@ -5,6 +5,7 @@ import { changeUserPassword } from "../../utils/api.js";
 
 export default function UserChangePassword() {
   const [form, setForm] = useState({
+    currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
@@ -20,8 +21,8 @@ export default function UserChangePassword() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!form.newPassword || !form.confirmPassword) {
-      setMessage({ text: "❌ Both fields are required", type: "error" });
+    if (!form.currentPassword || !form.newPassword || !form.confirmPassword) {
+      setMessage({ text: "❌ All fields are required", type: "error" });
       return;
     }
 
@@ -30,9 +31,17 @@ export default function UserChangePassword() {
       return;
     }
 
-    if (form.newPassword.length < 6) {
+    if (form.newPassword.length < 12) {
       setMessage({
-        text: "❌ Password must be at least 6 characters",
+        text: "❌ Password must be at least 12 characters",
+        type: "error",
+      });
+      return;
+    }
+
+    if (new TextEncoder().encode(form.newPassword).length > 72) {
+      setMessage({
+        text: "❌ Password must be no more than 72 UTF-8 bytes",
         type: "error",
       });
       return;
@@ -42,12 +51,16 @@ export default function UserChangePassword() {
     setMessage({ text: "", type: "" });
 
     try {
-      await changeUserPassword(form.newPassword, form.confirmPassword);
+      await changeUserPassword(
+        form.currentPassword,
+        form.newPassword,
+        form.confirmPassword,
+      );
       setMessage({
         text: "✅ Password updated successfully!",
         type: "success",
       });
-      setForm({ newPassword: "", confirmPassword: "" });
+      setForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
     } catch (err) {
       setMessage({ text: "❌ " + err.message, type: "error" });
     } finally {
@@ -66,13 +79,24 @@ export default function UserChangePassword() {
           <div className="form-page" style={{ maxWidth: "600px" }}>
             <h2>Change Password</h2>
             <form onSubmit={handleSubmit} className="admin-form">
+              <label>Current Password</label>
+              <input
+                type="password"
+                name="currentPassword"
+                value={form.currentPassword}
+                onChange={handleChange}
+                placeholder="Current password or DOB (ddmmyyyy)"
+                autoComplete="current-password"
+              />
+
               <label>New Password</label>
               <input
                 type="password"
                 name="newPassword"
                 value={form.newPassword}
                 onChange={handleChange}
-                placeholder="Enter new password"
+                placeholder="At least 12 characters"
+                minLength={12}
               />
 
               <label>Confirm Password</label>
@@ -82,7 +106,13 @@ export default function UserChangePassword() {
                 value={form.confirmPassword}
                 onChange={handleChange}
                 placeholder="Re-enter new password"
+                minLength={12}
               />
+              <small>
+                Use at least 12 characters and no more than 72 UTF-8 bytes.
+                Existing DOB-login trainees should enter their DOB as
+                ddmmyyyy for the current password.
+              </small>
 
               {message.text && (
                 <div

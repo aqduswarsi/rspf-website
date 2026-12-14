@@ -285,8 +285,18 @@ export default function UserIdCard() {
                 >
                   <DetailRow
                     icon="🆔"
-                    label="User ID"
-                    value={user.rollNumber || user.mobileNumber || "—"}
+                    label="Registration No."
+                    value={user.registrationNumber || "—"}
+                  />
+                  <DetailRow
+                    icon="🔢"
+                    label="Roll No."
+                    value={user.traineeRollNumber || "—"}
+                  />
+                  <DetailRow
+                    icon="🪪"
+                    label="UIN / PF No."
+                    value={user.rollNumber || "—"}
                   />
                   <DetailRow
                     icon="👨"

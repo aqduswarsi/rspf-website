@@ -142,7 +142,8 @@ export default function SupportTickets() {
                       {t.userId?.nameEnglish || "-"}
                     </div>
                     <div style={{ color: "var(--muted)", fontSize: "11px" }}>
-                      {t.userId?.rollNumber || "-"}
+                      Roll No.: {t.userId?.traineeRollNumber || "-"} • UIN / PF
+                      No.: {t.userId?.rollNumber || "-"}
                     </div>
                   </td>
                   <td style={{ lineHeight: 1.7 }}>{t.question}</td>
@@ -236,7 +237,7 @@ export default function SupportTickets() {
                 {selectedTicket.userId?.nameEnglish}
               </p>
               <p style={{ margin: 0, color: "rgba(255,255,255,0.5)", fontSize: "12px" }}>
-                Roll No: {selectedTicket.userId?.rollNumber} • Mobile: {selectedTicket.userId?.mobileNumber}
+                Roll No.: {selectedTicket.userId?.traineeRollNumber || "-"} • UIN / PF No.: {selectedTicket.userId?.rollNumber || "-"} • Mobile: {selectedTicket.userId?.mobileNumber || "-"}
               </p>
             </div>
 

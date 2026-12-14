@@ -4,19 +4,37 @@ import {
   getAllCourses,
   updateCourse,
   deleteCourse,
+  getTrainingClasses,
 } from "../../utils/api.js";
 
 export default function ManageCourse() {
   const [name, setName] = useState("");
   const [courses, setCourses] = useState([]);
+  const [classes, setClasses] = useState([]);
+  const [classIds, setClassIds] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    loadCourses();
+    loadInitialData();
   }, []);
+
+  const loadInitialData = async () => {
+    try {
+      const [courseData, classData] = await Promise.all([
+        getAllCourses(),
+        getTrainingClasses(),
+      ]);
+      setCourses(courseData);
+      setClasses(classData);
+    } catch (err) {
+      setMessage(`❌ ${err.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const loadCourses = async () => {
     try {
@@ -38,13 +56,14 @@ export default function ManageCourse() {
 
     try {
       if (editingId) {
-        await updateCourse(editingId, name.trim());
+        await updateCourse(editingId, name.trim(), classIds);
         setMessage("✅ Course updated successfully.");
       } else {
-        await createCourse(name.trim());
+        await createCourse(name.trim(), classIds);
         setMessage("✅ Course saved successfully.");
       }
       setName("");
+      setClassIds([]);
       setEditingId(null);
       loadCourses();
     } catch (err) {
@@ -56,6 +75,7 @@ export default function ManageCourse() {
 
   const handleEdit = (course) => {
     setName(course.name);
+    setClassIds((course.classIds || []).map((id) => id?._id || id));
     setEditingId(course._id);
     setMessage("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -63,6 +83,7 @@ export default function ManageCourse() {
 
   const handleCancel = () => {
     setName("");
+    setClassIds([]);
     setEditingId(null);
     setMessage("");
   };
@@ -110,6 +131,57 @@ export default function ManageCourse() {
             placeholder="Enter course name"
             required
           />
+          <span id="course-classes-label" className="class-select-label">
+            Available to Classes
+          </span>
+          <details
+            className="class-select-dropdown"
+            aria-labelledby="course-classes-label"
+            aria-describedby="course-classes-help"
+          >
+            <summary>
+              {classIds.length
+                ? `${classIds.length} class${classIds.length === 1 ? "" : "es"} selected`
+                : "Select classes"}
+            </summary>
+            <div className="class-select-options">
+              {classes.length ? (
+                classes.map((trainingClass) => (
+                  <label
+                    className="class-select-option"
+                    key={trainingClass._id}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={classIds.includes(trainingClass._id)}
+                      onChange={(event) =>
+                        setClassIds((currentIds) =>
+                          event.target.checked
+                            ? [...currentIds, trainingClass._id]
+                            : currentIds.filter(
+                                (id) => id !== trainingClass._id,
+                              ),
+                        )
+                      }
+                    />
+                    <span>
+                      {trainingClass.name}
+                      {trainingClass.isActive === false ? " (Inactive)" : ""}
+                    </span>
+                  </label>
+                ))
+              ) : (
+                <p className="class-select-empty">
+                  Create a class before assigning course access.
+                </p>
+              )}
+            </div>
+          </details>
+          <small id="course-classes-help">
+            {classes.length
+              ? "Select one or more classes that can access this shared course."
+              : "Create a class before assigning course access."}
+          </small>
           <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
             <button type="submit" className="primary" disabled={saving}>
               {saving
@@ -150,6 +222,7 @@ export default function ManageCourse() {
                 <tr>
                   <th>#</th>
                   <th>Course</th>
+                  <th>Classes</th>
                   <th>Date</th>
                   <th>Action</th>
                 </tr>
@@ -159,6 +232,17 @@ export default function ManageCourse() {
                   <tr key={course._id}>
                     <td>{index + 1}</td>
                     <td>{course.name}</td>
+                    <td>
+                      {(course.classIds || [])
+                        .map((id) => {
+                          const classId = id?._id || id;
+                          return classes.find(
+                            (trainingClass) => trainingClass._id === classId,
+                          )?.name;
+                        })
+                        .filter(Boolean)
+                        .join(", ") || "No classes assigned"}
+                    </td>
                     <td>{formatDate(course.createdAt)}</td>
                     <td>
                       <button

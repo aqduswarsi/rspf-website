@@ -209,6 +209,15 @@ export default function AdminSidebar({ isOpen, onClose }) {
             {educationOpen && (
               <div className="admin-nav-submenu">
                 <NavLink
+                  to="/admin/education/classes"
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `admin-nav-item ${isActive ? "active" : ""}`
+                  }
+                >
+                  Manage Class
+                </NavLink>
+                <NavLink
                   to="/admin/education/courses"
                   onClick={onClose}
                   className={({ isActive }) =>
@@ -272,6 +281,15 @@ export default function AdminSidebar({ isOpen, onClose }) {
                   }
                 >
                   Manage Exam
+                </NavLink>
+                <NavLink
+                  to="/admin/exam/registrations"
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `admin-nav-item ${isActive ? "active" : ""}`
+                  }
+                >
+                  Exam Registrations
                 </NavLink>
                 <NavLink
                   to="/admin/exam/questions"

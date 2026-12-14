@@ -9,6 +9,8 @@ const initialForm = {
   photoPreview: "",
   rollNumber: "",
   rank: "",
+  battalion: "",
+  employeeNumber: "",
   nameEnglish: "",
   nameHindi: "",
   fatherNameEnglish: "",
@@ -438,7 +440,7 @@ export default function PublicRegister() {
           <h3>Identity</h3>
           <div className="bio-grid">
             <div className="form-field">
-              <label>1. Roll Number / UIN / PF No.</label>
+              <label>1. UIN / PF No.</label>
               <input
                 name="rollNumber"
                 value={form.rollNumber}
@@ -447,12 +449,30 @@ export default function PublicRegister() {
               />
             </div>
             <div className="form-field">
-              <label>2. Rank</label>
+              <label>2. Designation / Rank</label>
               <input
                 name="rank"
                 value={form.rank}
                 onChange={handleChange}
-                placeholder="Enter rank"
+                placeholder="Enter designation or rank"
+              />
+            </div>
+            <div className="form-field">
+              <label>RPSF Battalion</label>
+              <input
+                name="battalion"
+                value={form.battalion}
+                onChange={handleChange}
+                placeholder="Enter RPSF battalion"
+              />
+            </div>
+            <div className="form-field">
+              <label>Employee Number</label>
+              <input
+                name="employeeNumber"
+                value={form.employeeNumber}
+                onChange={handleChange}
+                placeholder="Enter employee number"
               />
             </div>
           </div>

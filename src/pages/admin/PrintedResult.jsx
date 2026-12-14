@@ -106,7 +106,8 @@ export default function PrintedResult() {
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>Id No</th>
+                  <th>Roll No.</th>
+                  <th>UIN / PF No.</th>
                   <th>Name</th>
                   <th>Mobile</th>
                   <th>Address</th>
@@ -122,6 +123,7 @@ export default function PrintedResult() {
                 {results.map((r, index) => (
                   <tr key={r._id}>
                     <td>{index + 1}</td>
+                    <td>{r.userId?.traineeRollNumber || "-"}</td>
                     <td>{r.userId?.rollNumber || "-"}</td>
                     <td>{r.userId?.nameEnglish || "-"}</td>
                     <td>{r.userId?.mobileNumber || "-"}</td>

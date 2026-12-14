@@ -27,8 +27,13 @@ export default function ChangePassword() {
       return;
     }
 
-    if (form.newPassword.length < 6) {
-      setMessage("❌ Password must be at least 6 characters");
+    if (form.newPassword.length < 12) {
+      setMessage("❌ Password must be at least 12 characters");
+      return;
+    }
+
+    if (new TextEncoder().encode(form.newPassword).length > 72) {
+      setMessage("❌ Password must be no more than 72 UTF-8 bytes");
       return;
     }
 
@@ -83,7 +88,8 @@ export default function ChangePassword() {
             type="password"
             value={form.newPassword}
             onChange={handleChange}
-            placeholder="Enter new password"
+            placeholder="At least 12 characters"
+            minLength={12}
             required
           />
 
@@ -94,9 +100,13 @@ export default function ChangePassword() {
             type="password"
             value={form.confirmPassword}
             onChange={handleChange}
-            placeholder="Confirm new password"
+            placeholder="Confirm new password (at least 12 characters)"
+            minLength={12}
             required
           />
+          <small>
+            Use at least 12 characters and no more than 72 UTF-8 bytes.
+          </small>
 
           <div style={{ marginTop: "10px" }}>
             <button type="submit" className="primary" disabled={saving}>

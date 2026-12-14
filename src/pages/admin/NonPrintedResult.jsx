@@ -99,13 +99,15 @@ export default function NonPrintedResult() {
   const filteredResults = results.filter((r) => {
     const q = searchText.toLowerCase();
     const name = (r.userId?.nameEnglish || "").toLowerCase();
-    const idNo = (r.userId?.rollNumber || "").toLowerCase();
+    const traineeRollNumber = (r.userId?.traineeRollNumber || "").toLowerCase();
+    const uinOrPfNumber = (r.userId?.rollNumber || "").toLowerCase();
     const mobile = (r.userId?.mobileNumber || "").toLowerCase();
     const course = (r.courseId?.name || "").toLowerCase();
 
     const matchesSearch =
       name.includes(q) ||
-      idNo.includes(q) ||
+      traineeRollNumber.includes(q) ||
+      uinOrPfNumber.includes(q) ||
       mobile.includes(q) ||
       course.includes(q);
     const matchesStatus = filterStatus ? r.status === filterStatus : true;
@@ -165,7 +167,7 @@ export default function NonPrintedResult() {
               <div class="header">
                 <div>
                   <h3 style="margin:0">${r.userId?.nameEnglish || "-"}</h3>
-                  <p style="margin:4px 0; color:#666; font-size:12px">ID: ${r.userId?.rollNumber || "-"} | Mobile: ${r.userId?.mobileNumber || "-"}</p>
+                  <p style="margin:4px 0; color:#666; font-size:12px">Roll No.: ${r.userId?.traineeRollNumber || "-"} | UIN / PF No.: ${r.userId?.rollNumber || "-"} | Mobile: ${r.userId?.mobileNumber || "-"}</p>
                 </div>
                 <div style="text-align:right">
                   <div class="score">${r.totalScore}/${r.maxScore} (${r.percentage}%)</div>
@@ -341,7 +343,8 @@ export default function NonPrintedResult() {
                     />
                   </th>
                   <th>#</th>
-                  <th>Id No</th>
+                  <th>Roll No.</th>
+                  <th>UIN / PF No.</th>
                   <th>Name</th>
                   <th>Mobile</th>
                   <th>Course</th>
@@ -362,6 +365,7 @@ export default function NonPrintedResult() {
                       />
                     </td>
                     <td>{(currentPage - 1) * itemsPerPage + index + 1}</td>
+                    <td>{r.userId?.traineeRollNumber || "-"}</td>
                     <td>{r.userId?.rollNumber || "-"}</td>
                     <td>{r.userId?.nameEnglish || "-"}</td>
                     <td>{r.userId?.mobileNumber || "-"}</td>

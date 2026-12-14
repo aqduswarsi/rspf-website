@@ -1,13 +1,25 @@
 import { useState, useEffect } from "react";
-import { getVerifiedUsers, blockUser, updateUser } from "../../utils/api.js";
+import {
+  getVerifiedUsers,
+  blockUser,
+  updateUser,
+  getTrainingClasses,
+  issueUserCredentials,
+  generateUserRollNumber,
+} from "../../utils/api.js";
+import CredentialReveal from "../../components/admin/CredentialReveal.jsx";
 
 export default function UsersVerified() {
   const [users, setUsers] = useState([]);
+  const [classes, setClasses] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [credentials, setCredentials] = useState(null);
+  const [issuingUserId, setIssuingUserId] = useState("");
+  const [generatingRollNumberId, setGeneratingRollNumberId] = useState("");
 
   useEffect(() => {
     loadUsers();
@@ -16,8 +28,12 @@ export default function UsersVerified() {
   const loadUsers = async () => {
     setLoading(true);
     try {
-      const data = await getVerifiedUsers();
+      const [data, classData] = await Promise.all([
+        getVerifiedUsers(),
+        getTrainingClasses(),
+      ]);
       setUsers(data);
+      setClasses(classData);
       setError("");
     } catch (err) {
       setError(err.message || "Failed to load users");
@@ -26,7 +42,15 @@ export default function UsersVerified() {
     }
   };
 
-  const handleEdit = (user) => setEditing({ ...user });
+  const handleEdit = (user) =>
+    setEditing({
+      ...user,
+      classId: user.classId?._id || user.classId || "",
+    });
+
+  const getClassName = (classId) =>
+    classes.find((trainingClass) => trainingClass._id === classId)?.name ||
+    "Unassigned";
 
   const handleBlock = async (id, name) => {
     if (!window.confirm(`Block ${name}?`)) return;
@@ -39,10 +63,63 @@ export default function UsersVerified() {
     }
   };
 
+  const handleIssueCredentials = async (user) => {
+    const message = user.registrationNumber
+      ? `Issue a new temporary password for ${user.nameEnglish}? Their registration number will remain unchanged.`
+      : `Issue a registration number and temporary password for ${user.nameEnglish}?`;
+    if (!window.confirm(message)) return;
+
+    setIssuingUserId(user._id);
+    try {
+      const result = await issueUserCredentials(user._id);
+      setUsers((current) =>
+        current.map((item) =>
+          item._id === user._id ? result.data : item,
+        ),
+      );
+      setCredentials(result.credentials);
+    } catch (err) {
+      alert("❌ " + err.message);
+    } finally {
+      setIssuingUserId("");
+    }
+  };
+
+  const handleGenerateRollNumber = async (user) => {
+    setGeneratingRollNumberId(user._id);
+    try {
+      const result = await generateUserRollNumber(user._id);
+      setUsers((current) =>
+        current.map((item) =>
+          item._id === user._id ? result.data : item,
+        ),
+      );
+    } catch (err) {
+      alert("❌ " + err.message);
+    } finally {
+      setGeneratingRollNumberId("");
+    }
+  };
+
   const saveEdit = async () => {
     setSaving(true);
     try {
-      const res = await updateUser(editing._id, editing);
+      const updates = {
+        nameEnglish: editing.nameEnglish,
+        fatherNameEnglish: editing.fatherNameEnglish,
+        dateOfBirth: editing.dateOfBirth,
+        rank: editing.rank,
+        educationalQualification: editing.educationalQualification,
+        battalion: editing.battalion,
+        employeeNumber: editing.employeeNumber,
+        mobileNumber: editing.mobileNumber,
+        email: editing.email,
+        presentAddress: editing.presentAddress,
+        permanentAddress: editing.permanentAddress,
+        zone: editing.zone,
+        classId: editing.classId || null,
+      };
+      const res = await updateUser(editing._id, updates);
       setUsers(users.map((u) => (u._id === editing._id ? res.data : u)));
       setEditing(null);
       alert("✅ Updated");
@@ -88,12 +165,16 @@ export default function UsersVerified() {
             <thead>
               <tr>
                 <th>#</th>
-                <th>Roll No</th>
+                <th>Roll No.</th>
+                <th>UIN / PF No.</th>
+                <th>Registration No</th>
+                <th>Photo</th>
                 <th>Name</th>
-                <th>Rank</th>
+                <th>Designation / Rank</th>
                 <th>Mobile</th>
                 <th>Email</th>
                 <th>Zone</th>
+                <th>Class</th>
                 <th>Category</th>
                 <th>Verified By</th>
                 <th>Action</th>
@@ -103,12 +184,31 @@ export default function UsersVerified() {
               {filtered.map((u, i) => (
                 <tr key={u._id}>
                   <td>{i + 1}</td>
+                  <td>{u.traineeRollNumber || "-"}</td>
                   <td>{u.rollNumber || "-"}</td>
+                  <td>{u.registrationNumber || "—"}</td>
+                  <td>
+                    {u.photo ? (
+                      <img
+                        src={u.photo}
+                        alt={`${u.nameEnglish || "Trainee"} photo`}
+                        style={{
+                          width: "44px",
+                          height: "44px",
+                          objectFit: "cover",
+                          borderRadius: "50%",
+                        }}
+                      />
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                   <td>{u.nameEnglish || "-"}</td>
                   <td>{u.rank || "-"}</td>
                   <td>{u.mobileNumber || "-"}</td>
                   <td>{u.email || "-"}</td>
                   <td>{u.zone || "-"}</td>
+                  <td>{getClassName(u.classId?._id || u.classId)}</td>
                   <td>{u.category || "-"}</td>
                   <td>{u.verifiedBy || "-"}</td>
                   <td className="action-cell">
@@ -121,12 +221,34 @@ export default function UsersVerified() {
                     >
                       Block
                     </button>
+                    <button
+                      type="button"
+                      className="table-action"
+                      onClick={() => handleIssueCredentials(u)}
+                      disabled={issuingUserId === u._id}
+                    >
+                      {issuingUserId === u._id
+                        ? "Issuing..."
+                        : "Issue ID & password"}
+                    </button>
+                    {!u.traineeRollNumber && (
+                      <button
+                        type="button"
+                        className="table-action"
+                        onClick={() => handleGenerateRollNumber(u)}
+                        disabled={generatingRollNumberId === u._id}
+                      >
+                        {generatingRollNumberId === u._id
+                          ? "Generating..."
+                          : "Generate Roll No."}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan="10" className="empty-row">
+                  <td colSpan="14" className="empty-row">
                     No verified users
                   </td>
                 </tr>
@@ -146,6 +268,67 @@ export default function UsersVerified() {
                 setEditing({ ...editing, nameEnglish: e.target.value })
               }
               placeholder="Name (English)"
+            />
+            <label htmlFor="verified-user-father">Father&apos;s name</label>
+            <input
+              id="verified-user-father"
+              value={editing.fatherNameEnglish || ""}
+              onChange={(e) =>
+                setEditing({ ...editing, fatherNameEnglish: e.target.value })
+              }
+              placeholder="Father's name"
+            />
+            <label htmlFor="verified-user-dob">Date of birth</label>
+            <input
+              id="verified-user-dob"
+              type="date"
+              value={editing.dateOfBirth || ""}
+              onChange={(e) =>
+                setEditing({ ...editing, dateOfBirth: e.target.value })
+              }
+            />
+            <label htmlFor="verified-user-rank">Designation / Rank</label>
+            <input
+              id="verified-user-rank"
+              value={editing.rank || ""}
+              onChange={(e) =>
+                setEditing({ ...editing, rank: e.target.value })
+              }
+              placeholder="Designation / Rank"
+            />
+            <label htmlFor="verified-user-qualification">
+              Educational qualification
+            </label>
+            <textarea
+              id="verified-user-qualification"
+              value={editing.educationalQualification || ""}
+              onChange={(e) =>
+                setEditing({
+                  ...editing,
+                  educationalQualification: e.target.value,
+                })
+              }
+              placeholder="Educational qualification"
+            />
+            <label htmlFor="verified-user-battalion">RPSF Battalion</label>
+            <input
+              id="verified-user-battalion"
+              value={editing.battalion || ""}
+              onChange={(e) =>
+                setEditing({ ...editing, battalion: e.target.value })
+              }
+              placeholder="RPSF Battalion"
+            />
+            <label htmlFor="verified-user-employee-number">
+              Employee Number
+            </label>
+            <input
+              id="verified-user-employee-number"
+              value={editing.employeeNumber || ""}
+              onChange={(e) =>
+                setEditing({ ...editing, employeeNumber: e.target.value })
+              }
+              placeholder="Employee Number"
             />
             <input
               value={editing.mobileNumber || ""}
@@ -168,11 +351,38 @@ export default function UsersVerified() {
               }
               placeholder="Address"
             />
+            <label htmlFor="verified-user-permanent-address">
+              Permanent address
+            </label>
+            <textarea
+              id="verified-user-permanent-address"
+              value={editing.permanentAddress || ""}
+              onChange={(e) =>
+                setEditing({ ...editing, permanentAddress: e.target.value })
+              }
+              placeholder="Permanent address"
+            />
             <input
               value={editing.zone || ""}
               onChange={(e) => setEditing({ ...editing, zone: e.target.value })}
               placeholder="Zone"
             />
+            <label htmlFor="verified-user-class">Class</label>
+            <select
+              id="verified-user-class"
+              value={editing.classId || ""}
+              onChange={(e) =>
+                setEditing({ ...editing, classId: e.target.value || null })
+              }
+            >
+              <option value="">No class assigned</option>
+              {classes.map((trainingClass) => (
+                <option key={trainingClass._id} value={trainingClass._id}>
+                  {trainingClass.name}
+                  {trainingClass.isActive === false ? " (Inactive)" : ""}
+                </option>
+              ))}
+            </select>
             <div className="modal-actions">
               <button onClick={() => setEditing(null)} disabled={saving}>
                 Cancel
@@ -184,6 +394,10 @@ export default function UsersVerified() {
           </div>
         </div>
       )}
+      <CredentialReveal
+        credentials={credentials}
+        onClose={() => setCredentials(null)}
+      />
     </div>
   );
 }

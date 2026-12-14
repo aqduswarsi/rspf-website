@@ -9,6 +9,7 @@ import {
   getAllCourses,
   getAllSubjects,
   getAllQuestions,
+  getTrainingClasses,
 } from "../../utils/api.js";
 
 export default function ManageExam() {
@@ -16,13 +17,19 @@ export default function ManageExam() {
     title: "",
     description: "",
     courseId: "",
+    classId: "",
     subjectId: "",
     duration: 30,
     passPercentage: 50,
-    startTime: "", // 👈 NEW
-    endTime: "", // 👈 NEW
+    startTime: "",
+    endTime: "",
+    examType: "",
+    registrationRequired: false,
+    registrationOpenAt: "",
+    registrationCloseAt: "",
   });
   const [courses, setCourses] = useState([]);
+  const [classes, setClasses] = useState([]);
   const [allSubjects, setAllSubjects] = useState([]);
   const [filteredSubjects, setFilteredSubjects] = useState([]);
   const [exams, setExams] = useState([]);
@@ -44,12 +51,14 @@ export default function ManageExam() {
 
   const loadInitialData = async () => {
     try {
-      const [coursesData, subjectsData, examsData] = await Promise.all([
+      const [coursesData, subjectsData, examsData, classesData] = await Promise.all([
         getAllCourses(),
         getAllSubjects(),
         getAdminExams(),
+        getTrainingClasses(),
       ]);
       setCourses(coursesData);
+      setClasses(classesData);
       setAllSubjects(subjectsData);
       setExams(examsData);
     } catch (err) {
@@ -71,11 +80,12 @@ export default function ManageExam() {
   // ==================== FORM HANDLERS ====================
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value, type, checked } = e.target;
+    setForm({ ...form, [name]: type === "checkbox" ? checked : value });
   };
 
   const handleCourseChange = (courseId) => {
-    setForm({ ...form, courseId, subjectId: "" });
+    setForm({ ...form, courseId, classId: "", subjectId: "" });
     setFilteredSubjects(
       allSubjects.filter((s) => (s.courseId?._id || s.courseId) === courseId),
     );
@@ -86,11 +96,16 @@ export default function ManageExam() {
       title: "",
       description: "",
       courseId: "",
+      classId: "",
       subjectId: "",
       duration: 30,
       passPercentage: 50,
-      startTime: "", // 👈 NEW
-      endTime: "", // 👈 NEW
+      startTime: "",
+      endTime: "",
+      examType: "",
+      registrationRequired: false,
+      registrationOpenAt: "",
+      registrationCloseAt: "",
     });
     setFilteredSubjects([]);
     setEditingId(null);
@@ -99,8 +114,8 @@ export default function ManageExam() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!form.title.trim() || !form.courseId || !form.subjectId) {
-      setMessage("❌ Title, Course and Subject are required");
+    if (!form.title.trim() || !form.courseId || !form.classId || !form.subjectId) {
+      setMessage("❌ Title, Course, Class and Subject are required");
       return;
     }
 
@@ -113,6 +128,26 @@ export default function ManageExam() {
       setMessage("❌ End Time must be after Start Time");
       return;
     }
+    if (form.registrationRequired) {
+      if (!form.examType) {
+        setMessage("❌ Select an exam type before opening registration");
+        return;
+      }
+      if (!form.registrationOpenAt || !form.registrationCloseAt) {
+        setMessage("❌ Registration opening and closing times are required");
+        return;
+      }
+      if (
+        new Date(form.registrationOpenAt) >=
+          new Date(form.registrationCloseAt) ||
+        new Date(form.registrationCloseAt) >= new Date(form.startTime)
+      ) {
+        setMessage(
+          "❌ Registration must close after opening and before the exam starts",
+        );
+        return;
+      }
+    }
 
     setSaving(true);
     setMessage("");
@@ -121,11 +156,20 @@ export default function ManageExam() {
       title: form.title.trim(),
       description: form.description.trim(),
       courseId: form.courseId,
+      classId: form.classId,
       subjectId: form.subjectId,
       duration: Number(form.duration) || 30,
       passPercentage: Number(form.passPercentage) || 50,
       startTime: new Date(form.startTime).toISOString(),
       endTime: new Date(form.endTime).toISOString(),
+      examType: form.examType || null,
+      registrationRequired: form.registrationRequired,
+      registrationOpenAt: form.registrationOpenAt
+        ? new Date(form.registrationOpenAt).toISOString()
+        : null,
+      registrationCloseAt: form.registrationCloseAt
+        ? new Date(form.registrationCloseAt).toISOString()
+        : null,
     };
 
     try {
@@ -158,17 +202,23 @@ export default function ManageExam() {
 
   const handleEdit = (exam) => {
     const cid = exam.courseId?._id || exam.courseId;
+    const classId = exam.classId?._id || exam.classId;
     const sid = exam.subjectId?._id || exam.subjectId;
 
     setForm({
       title: exam.title || "",
       description: exam.description || "",
       courseId: cid || "",
+      classId: classId || "",
       subjectId: sid || "",
       duration: exam.duration || 30,
       passPercentage: exam.passPercentage || 50,
-      startTime: toLocalInput(exam.startTime), // 👈 NEW
-      endTime: toLocalInput(exam.endTime), // 👈 NEW
+      startTime: toLocalInput(exam.startTime),
+      endTime: toLocalInput(exam.endTime),
+      examType: exam.examType || "",
+      registrationRequired: exam.registrationRequired === true,
+      registrationOpenAt: toLocalInput(exam.registrationOpenAt),
+      registrationCloseAt: toLocalInput(exam.registrationCloseAt),
     });
     setFilteredSubjects(
       allSubjects.filter((s) => (s.courseId?._id || s.courseId) === cid),
@@ -289,6 +339,14 @@ export default function ManageExam() {
             placeholder="e.g., Direct Selling Basics"
           />
 
+          <label>Exam Type</label>
+          <select name="examType" value={form.examType} onChange={handleChange}>
+            <option value="">-- Optional --</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Final">Final</option>
+            <option value="Supplementary">Supplementary</option>
+          </select>
+
           <label>Select Course</label>
           <select
             value={form.courseId}
@@ -302,6 +360,35 @@ export default function ManageExam() {
               </option>
             ))}
           </select>
+
+          <label>Select Class</label>
+          <select
+            name="classId"
+            value={form.classId}
+            onChange={handleChange}
+            disabled={!form.courseId}
+            required
+          >
+            <option value="">-- Select Class --</option>
+            {classes
+              .filter((trainingClass) =>
+                (courses.find((course) => course._id === form.courseId)
+                  ?.classIds || []
+                ).some((id) => (id?._id || id) === trainingClass._id),
+              )
+              .map((trainingClass) => (
+                <option key={trainingClass._id} value={trainingClass._id}>
+                  {trainingClass.name}
+                  {trainingClass.isActive === false ? " (Inactive)" : ""}
+                </option>
+              ))}
+          </select>
+          {form.courseId &&
+            !(courses.find((course) => course._id === form.courseId)
+              ?.classIds || []
+            ).length && (
+              <small>No classes are assigned to this course yet.</small>
+            )}
 
           <label>Select Subject</label>
           <select
@@ -360,6 +447,39 @@ export default function ManageExam() {
             required
           />
 
+          <label
+            style={{ display: "flex", alignItems: "center", gap: "8px" }}
+          >
+            <input
+              type="checkbox"
+              name="registrationRequired"
+              checked={form.registrationRequired}
+              onChange={handleChange}
+            />
+            Require exam-registration approval (disabled for existing exams by default)
+          </label>
+          {form.registrationRequired && (
+            <>
+              <label>Registration Opens</label>
+              <input
+                type="datetime-local"
+                name="registrationOpenAt"
+                value={form.registrationOpenAt}
+                onChange={handleChange}
+                required
+              />
+              <label>Registration Closes</label>
+              <input
+                type="datetime-local"
+                name="registrationCloseAt"
+                value={form.registrationCloseAt}
+                onChange={handleChange}
+                required
+              />
+              <small>Registration must close before the exam start time.</small>
+            </>
+          )}
+
           <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
             <button type="submit" className="primary" disabled={saving}>
               {saving ? "Saving..." : editingId ? "Update Exam" : "Create Exam"}
@@ -397,6 +517,9 @@ export default function ManageExam() {
                   <th>#</th>
                   <th>Title</th>
                   <th>Course</th>
+                  <th>Class</th>
+                  <th>Exam Type</th>
+                  <th>Registration</th>
                   <th>Subject</th>
                   <th>Duration</th>
                   <th>Questions</th>
@@ -412,6 +535,9 @@ export default function ManageExam() {
                       {e.title}
                     </td>
                     <td>{e.courseId?.name || "-"}</td>
+                    <td>{e.classId?.name || "-"}</td>
+                    <td>{e.examType || "—"}</td>
+                    <td>{e.registrationRequired ? "Approval required" : "Off"}</td>
                     <td>{e.subjectId?.name || "-"}</td>
                     <td>{e.duration} min</td>
                     <td>

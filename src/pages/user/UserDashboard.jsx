@@ -229,9 +229,27 @@ export default function UserDashboard() {
                 <tbody>
                   <tr>
                     <td style={{ color: "var(--navy)", fontWeight: 600 }}>
-                      Roll Number
+                      Registration Number
                     </td>
-                    <td style={{ color: "var(--ink)" }}>{user?.rollNumber || "—"}</td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.registrationNumber || "—"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ color: "var(--navy)", fontWeight: 600 }}>
+                      Roll No.
+                    </td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.traineeRollNumber || "—"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ color: "var(--navy)", fontWeight: 600 }}>
+                      UIN / PF No.
+                    </td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.rollNumber || "—"}
+                    </td>
                   </tr>
                   <tr>
                     <td style={{ color: "var(--navy)", fontWeight: 600 }}>
@@ -241,9 +259,41 @@ export default function UserDashboard() {
                   </tr>
                   <tr>
                     <td style={{ color: "var(--navy)", fontWeight: 600 }}>
-                      Rank
+                      Designation / Rank
                     </td>
                     <td style={{ color: "var(--ink)" }}>{user?.rank || "—"}</td>
+                  </tr>
+                  <tr>
+                    <td style={{ color: "var(--navy)", fontWeight: 600 }}>
+                      Date of Birth
+                    </td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.dateOfBirth || "—"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ color: "var(--navy)", fontWeight: 600 }}>
+                      RPSF Battalion
+                    </td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.battalion || "—"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ color: "var(--navy)", fontWeight: 600 }}>
+                      Employee Number
+                    </td>
+                    <td style={{ color: "var(--ink)" }}>
+                      {user?.employeeNumber || "—"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ color: "var(--navy)", fontWeight: 600 }}>
+                      Educational Qualification
+                    </td>
+                    <td style={{ color: "var(--ink)", whiteSpace: "pre-wrap" }}>
+                      {user?.educationalQualification || "—"}
+                    </td>
                   </tr>
                   <tr>
                     <td style={{ color: "var(--navy)", fontWeight: 600 }}>
@@ -268,6 +318,22 @@ export default function UserDashboard() {
                       Zone
                     </td>
                     <td style={{ color: "var(--ink)" }}>{user?.zone || "—"}</td>
+                  </tr>
+                  <tr>
+                    <td style={{ color: "var(--navy)", fontWeight: 600 }}>
+                      Present Address
+                    </td>
+                    <td style={{ color: "var(--ink)", whiteSpace: "pre-wrap" }}>
+                      {user?.presentAddress || "—"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ color: "var(--navy)", fontWeight: 600 }}>
+                      Permanent Address
+                    </td>
+                    <td style={{ color: "var(--ink)", whiteSpace: "pre-wrap" }}>
+                      {user?.permanentAddress || "—"}
+                    </td>
                   </tr>
                 </tbody>
               </table>

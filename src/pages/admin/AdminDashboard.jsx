@@ -350,7 +350,8 @@ export default function AdminDashboard() {
                           fontSize: "11.5px",
                         }}
                       >
-                        Roll: {m.rollNumber || "-"} • {m.zone || "-"}
+                        Roll No.: {m.traineeRollNumber || "-"} • UIN / PF No.:{" "}
+                        {m.rollNumber || "-"} • {m.zone || "-"}
                       </p>
                     </div>
                     <div style={{ textAlign: "right", flexShrink: 0 }}>
