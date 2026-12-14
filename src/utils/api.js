@@ -1209,6 +1209,22 @@ export async function getAdminExams(filters = {}) {
   return data;
 }
 
+export async function getAdminRollList(filters = {}) {
+  const token = localStorage.getItem("rpsf_login_token");
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) params.set(key, value);
+  }
+  const query = params.toString();
+  const res = await fetch(
+    `${API_BASE_URL}/api/admin/roll-list${query ? `?${query}` : ""}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed to generate roll list");
+  return data;
+}
+
 export async function getAdminExamById(id) {
   const token = localStorage.getItem("rpsf_login_token");
   const res = await fetch(`${API_BASE_URL}/api/education/exams/${id}`, {

@@ -2248,3 +2248,202 @@ body:has(.modal-overlay) {
   border-color: var(--gold-dark);
   color: #fff;
 }
+
+.roll-list-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+  padding: 20px;
+  overflow: visible;
+}
+
+.roll-list-filters label {
+  display: grid;
+  gap: 7px;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.roll-list-filters input,
+.roll-list-filters select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.roll-list-optional,
+.roll-list-status,
+.roll-list-actions small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.roll-list-generate,
+.roll-list-actions button {
+  align-self: end;
+  padding: 11px 18px;
+  border: 1px solid var(--navy);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--navy);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.roll-list-generate,
+.roll-list-actions button.primary {
+  border-color: var(--signal);
+  background: var(--signal);
+  color: #fff;
+}
+
+.roll-list-generate:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.roll-list-status,
+.roll-list-error,
+.roll-list-empty {
+  margin-top: 16px;
+}
+
+.roll-list-empty {
+  padding: 24px;
+  color: var(--muted);
+}
+
+.roll-list-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.roll-list-actions p {
+  margin: 0 auto 0 0;
+  font-weight: 600;
+}
+
+.roll-list-actions div {
+  display: flex;
+  gap: 8px;
+}
+
+.roll-list-actions small {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+.roll-list-print-area {
+  padding: 18px;
+  overflow: visible;
+}
+
+.roll-list-print-heading {
+  margin-bottom: 14px;
+}
+
+.roll-list-print-heading h2 {
+  margin: 0 0 6px;
+  color: var(--navy);
+  font-size: 20px;
+}
+
+.roll-list-print-heading p {
+  margin: 3px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.roll-list-table-wrap {
+  overflow-x: auto;
+}
+
+.roll-list-table {
+  min-width: 1250px;
+}
+
+.roll-list-table th,
+.roll-list-table td {
+  padding: 9px 10px;
+  white-space: nowrap;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .roll-list-print-area,
+  .roll-list-print-area * {
+    visibility: visible !important;
+  }
+
+  .roll-list-print-area {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .roll-list-controls {
+    display: none !important;
+  }
+
+  .roll-list-table-wrap {
+    overflow: visible;
+  }
+
+  .roll-list-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+    font-size: 7pt;
+  }
+
+  .roll-list-table thead {
+    display: table-header-group;
+  }
+
+  .roll-list-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .roll-list-table th,
+  .roll-list-table td {
+    padding: 4px;
+    border: 1px solid #444 !important;
+    color: #000 !important;
+    background: #fff !important;
+    white-space: normal;
+  }
+
+  .roll-list-print-heading h2,
+  .roll-list-print-heading p {
+    color: #000 !important;
+  }
+}

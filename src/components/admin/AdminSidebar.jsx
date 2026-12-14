@@ -5,7 +5,9 @@ export default function AdminSidebar({ isOpen, onClose }) {
   const navigate = useNavigate();
   const location = useLocation();
   const role = localStorage.getItem("rpsf_login_role") || "admin";
-  const isUserManagementActive = location.pathname.startsWith("/admin/users");
+  const isUserManagementActive =
+    location.pathname.startsWith("/admin/users") ||
+    location.pathname === "/admin/roll-list";
   const isEducationActive = location.pathname.startsWith("/admin/education");
   const isExamActive = location.pathname.startsWith("/admin/exam");
   const isSupportActive = location.pathname.startsWith("/admin/support");
@@ -160,6 +162,15 @@ export default function AdminSidebar({ isOpen, onClose }) {
                   }
                 >
                   Add User
+                </NavLink>
+                <NavLink
+                  to="/admin/roll-list"
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `admin-nav-item ${isActive ? "active" : ""}`
+                  }
+                >
+                  Roll List
                 </NavLink>
                 <NavLink
                   to="/admin/events"

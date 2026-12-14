@@ -9,6 +9,7 @@ import Contact from "./pages/public/Contact";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import UsersUnverified from "./pages/admin/UsersUnverified";
 import UsersVerified from "./pages/admin/UsersVerified";
+import RollList from "./pages/admin/RollList";
 import AddUser from "./pages/admin/AddUser";
 import AddEvents from "./pages/admin/AddEvents";
 import AddNews from "./pages/admin/AddNews";
@@ -106,6 +107,7 @@ export default function App() {
           <Route path="users/unverified" element={<UsersUnverified />} />
           <Route path="users/verified" element={<UsersVerified />} />
           <Route path="users/add" element={<AddUser />} />
+          <Route path="roll-list" element={<RollList />} />
 
           {/* Data Entry */}
           <Route path="data-entry" element={<AdminDataEntry />} />
