@@ -349,6 +349,15 @@ export default function AdminSidebar({ isOpen, onClose }) {
                   Non Printed Result
                 </NavLink>
                 <NavLink
+                  to="/admin/exam/result-reports"
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `admin-nav-item ${isActive ? "active" : ""}`
+                  }
+                >
+                  Result Reports
+                </NavLink>
+                <NavLink
                   to="/admin/exam/printed"
                   onClick={onClose}
                   className={({ isActive }) =>

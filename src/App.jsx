@@ -49,6 +49,7 @@ import UserGallery from "./pages/user/UserGallery";
 import ManageGuestLectures from "./pages/admin/ManageGuestLectures";
 import AdminFacultyMembers from "./pages/admin/AdminFacultyMembers";
 import Attendance from "./pages/admin/Attendance";
+import ResultReports from "./pages/admin/ResultReports";
 
 function PublicLayout({ children }) {
   return (
@@ -142,6 +143,7 @@ export default function App() {
             path="exam/reattempt-requests"
             element={<AdminReattemptRequests />}
           />
+          <Route path="exam/result-reports" element={<ResultReports />} />
 
           {/* Support */}
           <Route path="support/non-answered" element={<SupportTickets />} />
