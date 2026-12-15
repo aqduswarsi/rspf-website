@@ -1988,7 +1988,7 @@ export async function getMeritReport(params = {}) {
   const token = localStorage.getItem("rpsf_login_token");
   const qs = new URLSearchParams(params).toString();
   const res = await fetch(
-    `${API_BASE_URL}/api/admin/education/result-reports/merit?${qs}`,
+    `${API_BASE_URL}/api/education/result-reports/merit?${qs}`,
     {
       headers: { Authorization: `Bearer ${token}` },
     },
@@ -2002,12 +2002,16 @@ export async function getSubjectWiseReport(params = {}) {
   const token = localStorage.getItem("rpsf_login_token");
   const qs = new URLSearchParams(params).toString();
   const res = await fetch(
-    `${API_BASE_URL}/api/admin/education/result-reports/subject-wise?${qs}`,
+    `${API_BASE_URL}/api/education/result-reports/subject-wise?${qs}`,
     {
       headers: { Authorization: `Bearer ${token}` },
     },
   );
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || "Failed to fetch subject-wise report");
+  if (!res.ok) {
+    throw new Error(
+      data.message || `Failed to fetch subject-wise report (HTTP ${res.status})`,
+    );
+  }
   return data;
 }
