@@ -91,7 +91,7 @@ export default function Login() {
             alt="RPSF Logo"
             className="login-big-logo"
           />
-          <h2>RPSF Command Portal</h2>
+          <h2>Railway Protection Special Force Training Centre Gorakhpur</h2>
           <p>RPSF TRAINING CENTER RAJAHI CAMP GORAKHPUR</p>
           <p className="login-motto">तपसा शौर्यसन्धानम्</p>
 
