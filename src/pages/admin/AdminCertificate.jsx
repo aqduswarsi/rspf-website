@@ -1,3 +1,5 @@
+import { CertificateDetails, NumberMissingButton } from "./CertificateDetails.jsx";
+import { formatExcelDate } from "../../utils/certificateDate.js";
 import { useState, useEffect, useRef } from "react";
 import * as XLSX from "xlsx";
 import {
@@ -10,6 +12,7 @@ import {
 const initialForm = {
   name: "",
   certificateId: "",
+  duration: "",
   quizName: "",
   courseName: "",
   score: "",
@@ -22,32 +25,6 @@ const initialForm = {
     { image: "", officerName: "", rank: "" },
     { image: "", officerName: "", rank: "" },
   ],
-};
-
-const formatExcelDate = (value) => {
-  if (!value) return "";
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    const year = value.getFullYear();
-    const month = String(value.getMonth() + 1).padStart(2, "0");
-    const day = String(value.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  }
-  if (typeof value === "number") {
-    const date = XLSX.SSF.parse_date_code(value);
-    if (date) {
-      return `${date.y}-${String(date.m).padStart(2, "0")}-${String(date.d).padStart(2, "0")}`;
-    }
-    return "";
-  }
-  const dateText = String(value).trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(dateText)) return dateText.slice(0, 10);
-  const dayFirstDate = dateText.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-  if (dayFirstDate) {
-    return `${dayFirstDate[3]}-${dayFirstDate[2].padStart(2, "0")}-${dayFirstDate[1].padStart(2, "0")}`;
-  }
-  const parsedDate = new Date(dateText);
-  if (Number.isNaN(parsedDate.getTime())) return "";
-  return `${parsedDate.getFullYear()}-${String(parsedDate.getMonth() + 1).padStart(2, "0")}-${String(parsedDate.getDate()).padStart(2, "0")}`;
 };
 
 export default function AdminCertificate() {
@@ -80,10 +57,6 @@ export default function AdminCertificate() {
   const [filterFromDate, setFilterFromDate] = useState("");
   const [filterToDate, setFilterToDate] = useState("");
 
-  useEffect(() => {
-    load();
-  }, []);
-
   const load = async () => {
     try {
       setLoading(true);
@@ -95,6 +68,10 @@ export default function AdminCertificate() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    load();
+  }, []);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -135,21 +112,20 @@ export default function AdminCertificate() {
     e.preventDefault();
     if (
       !form.name ||
-      !form.certificateId ||
       !form.courseName ||
       !form.completedOn
     ) {
-      setMessage("Name, Certificate ID, Course and Completed On are required");
+      setMessage("Name, Course and Completed On are required");
       return;
     }
     try {
       setSaving(true);
       setMessage("");
-      await createCertificate({
+      const result = await createCertificate({
         ...form,
         score: form.score ? Number(form.score) : 0,
       });
-      setMessage("Certificate created successfully");
+      setMessage(`Created certificate ${result.data.certificateId}`);
       setForm(initialForm);
       load();
     } catch (err) {
@@ -300,7 +276,8 @@ export default function AdminCertificate() {
           return {
             _rowNumber: index + 2,
             name: get(["name", "participantname", "studentname"]),
-            certificateId: get(["certificateid", "certid", "id"]),
+            certificateId: get(["certificateid", "certificatenumber", "certificateno", "certid", "id"]),
+            duration: get(["duration", "courseduration"]),
             quizName: get(["quizname", "quiz", "quiztitle"]),
             courseName: get(["coursename", "course", "coursetitle"]),
             score: get(["score", "marks", "percentage"]),
@@ -381,7 +358,7 @@ export default function AdminCertificate() {
       const score = Number(row.score);
       const missingFields = [
         ["name", row.name],
-        ["certificateId", row.certificateId],
+        ["courseName", row.courseName],
         ["completedOn", row.completedOn],
       ]
         .filter(([, value]) => !value)
@@ -413,6 +390,7 @@ export default function AdminCertificate() {
         certificates: validRows.map((r) => ({
           name: r.name,
           certificateId: r.certificateId,
+          duration: r.duration,
           quizName: r.quizName,
           courseName: r.courseName,
           score: Number(r.score) || 0,
@@ -425,6 +403,9 @@ export default function AdminCertificate() {
         signatures: cleanSignatures,
       });
 
+      for (const { row, error } of result.failed || []) {
+        failedRows.push({ ...validRows[row - 1], _error: error });
+      }
       if (failedRows.length === 0) {
         setMessage(`${result.created} certificates generated successfully`);
         setBulkRows([]);
@@ -467,6 +448,7 @@ export default function AdminCertificate() {
     const sample = [
       {
         name: "Pramod Kumar Singh",
+        duration: "4 weeks",
         certificateId: "504NPS04486",
         quizName: "Pre Assessment Quiz",
         courseName: "For testing purpose",
@@ -588,8 +570,9 @@ export default function AdminCertificate() {
               Excel columns:{" "}
               <strong>
                 name, certificateId, quizName, courseName, score, grade,
-                completedOn, place, dateOfIssue
+                completedOn, duration, place, dateOfIssue
               </strong>
+              {" "}Leave certificateId blank for automatic numbering.
             </p>
             <button
               type="button"
@@ -796,7 +779,8 @@ export default function AdminCertificate() {
                     <tr>
                       <th>Excel Row</th>
                       <th>Name</th>
-                      <th>Certificate ID</th>
+                      <th>Certificate No.</th>
+                      <th>Duration</th>
                       <th>Quiz Name</th>
                       <th>Course</th>
                       <th>Score</th>
@@ -810,7 +794,8 @@ export default function AdminCertificate() {
                       <tr key={row._rowNumber}>
                         <td>{row._rowNumber}</td>
                         <td>{row.name || "-"}</td>
-                        <td>{row.certificateId || "-"}</td>
+                        <td>{row.certificateId || "Auto"}</td>
+                        <td>{row.duration || "-"}</td>
                         <td>{row.quizName || "-"}</td>
                         <td>{row.courseName || "-"}</td>
                         <td>{row.score || "-"}</td>
@@ -872,14 +857,23 @@ export default function AdminCertificate() {
                 />
               </div>
               <div>
-                <label style={labelStyle}>Certificate ID *</label>
+                <label style={labelStyle}>Duration</label>
+                <input
+                  name="duration"
+                  value={form.duration}
+                  onChange={handleChange}
+                  style={inputStyle}
+                  placeholder="e.g. 4 weeks"
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Certificate number</label>
                 <input
                   name="certificateId"
                   value={form.certificateId}
                   onChange={handleChange}
                   style={inputStyle}
-                  placeholder="504NPS04486"
-                  required
+                  placeholder="Leave blank to auto-number"
                 />
               </div>
               <div>
@@ -893,13 +887,14 @@ export default function AdminCertificate() {
                 />
               </div>
               <div>
-                <label style={labelStyle}>Course Name</label>
+                <label style={labelStyle}>Course Name *</label>
                 <input
                   name="courseName"
                   value={form.courseName}
                   onChange={handleChange}
                   style={inputStyle}
                   placeholder="For testing purpose"
+                  required
                 />
               </div>
               <div>
@@ -1150,6 +1145,7 @@ export default function AdminCertificate() {
             {filteredCerts.length !== certs.length && ` of ${certs.length}`})
           </h3>
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <NumberMissingButton certs={certs} load={load} setMessage={setMessage} />
             <button
               type="button"
               className="primary"
@@ -1195,7 +1191,7 @@ export default function AdminCertificate() {
         >
           <div>
             <label style={labelStyle}>
-              Search (Name, Certificate ID, Course)
+              Search (Name, Certificate No., Course)
             </label>
             <input
               value={searchText}
@@ -1283,7 +1279,7 @@ export default function AdminCertificate() {
                 <tr>
                   <th>#</th>
                   <th>Name</th>
-                  <th>Certificate ID</th>
+                  <th>Certificate No.</th>
                   <th>Quiz Name</th>
                   <th>Course</th>
                   <th>Score</th>
@@ -1297,7 +1293,7 @@ export default function AdminCertificate() {
                   <tr key={c._id}>
                     <td>{i + 1}</td>
                     <td style={{ color: "var(--gold)" }}>{c.name}</td>
-                    <td>{c.certificateId}</td>
+                    <td>{c.certificateId || "Unassigned"}</td>
                     <td>{c.quizName}</td>
                     <td>{c.courseName}</td>
                     <td>{c.score}%</td>
@@ -1371,6 +1367,7 @@ function CertificatePreview({ cert, onClose, isPrintMode = false }) {
   const formatIssueDate = (d) => {
     if (!d) return "";
     const date = new Date(d);
+    if (Number.isNaN(date.getTime())) return d;
     const day = date.getDate();
     const month = date.toLocaleDateString("en-GB", { month: "short" });
     return `${day} ${month}-${date.getFullYear()}`;
@@ -1547,14 +1544,8 @@ function CertificatePreview({ cert, onClose, isPrintMode = false }) {
               <p className="tc-body">
                 This is to certify that{" "}
                 <span className="tc-hl">{cert.name}</span>
-                {cert.certificateId ? (
-                  <>
-                    {" "}
-                    (ID: <span className="tc-hl2">{cert.certificateId}</span>)
-                  </>
-                ) : null}{" "}
-                has successfully completed the{" "}
-                <span className="tc-hl">{cert.quizName}</span> in{" "}
+                {" "}has successfully completed the{" "}
+                {cert.quizName && <><span className="tc-hl">{cert.quizName}</span> in{" "}</>}
                 <span className="tc-hl2">{cert.courseName}</span>
                 {cert.score ? (
                   <>
@@ -1573,32 +1564,8 @@ function CertificatePreview({ cert, onClose, isPrintMode = false }) {
                 .
               </p>
 
-              <div className="tc-footer">
-                {cert.completedOn && (
-                  <p>
-                    Completed on:{" "}
-                    <strong>{formatDate(cert.completedOn)}</strong>
-                  </p>
-                )}
-                {cert.place && <p>Place: {cert.place}</p>}
-                {cert.dateOfIssue && (
-                  <p>Date of Issue: {formatIssueDate(cert.dateOfIssue)}</p>
-                )}
-              </div>
-
-              <div className="tc-signatures">
-                {(cert.signatures || []).slice(0, 2).map((sig, i) => (
-                  <div key={i} className="tc-sign-slot">
-                    {sig.image && (
-                      <img src={sig.image} alt="" className="tc-sign-img" />
-                    )}
-                    {sig.officerName && (
-                      <p className="tc-sign-name">{sig.officerName}</p>
-                    )}
-                    {sig.rank && <p className="tc-sign-rank">{sig.rank}</p>}
-                  </div>
-                ))}
-              </div>
+              <p className="tc-footer">Completed on: <strong>{formatDate(cert.completedOn)}</strong></p>
+              <CertificateDetails cert={cert} formatIssueDate={formatIssueDate} />
 
               {cert.certificateId && (
                 <div
@@ -1672,16 +1639,6 @@ function CertificatePreview({ cert, onClose, isPrintMode = false }) {
         .tc-sign-img { height: 62px; max-width: 100%; object-fit: contain; margin-bottom: 2px; }
         .tc-sign-name, .tc-sign-rank { margin: 0; font-family: 'Arial Narrow', 'Liberation Sans Narrow', Arial, sans-serif; font-size: 17px; font-weight: 700; line-height: 1.3; color: #111; }
 
-        @page { size: A4 landscape; margin: 8mm; }
-        @media print {
-          body * { visibility: hidden; }
-          .training-cert-area, .training-cert-area * { visibility: visible; }
-          .training-cert-area { position: absolute; top: 0; left: 0; width: 100%; max-width: none; zoom: 0.8; }
-          .training-cert-area button { display: none; }
-          .print-all-area { display: block !important; position: absolute; top: 0; left: 0; width: 100%; }
-          .print-all-area .training-cert-area { page-break-after: always; margin-bottom: 20px; }
-          .print-all-area .training-cert-area:last-child { page-break-after: auto; }
-        }
       `}</style>
     </div>
   );

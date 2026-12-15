@@ -877,9 +877,6 @@
   align-items: start;
 }
 
-/* Form Wrap */
-.contact-form-wrap {}
-
 .contact-form {
   display: flex;
   flex-direction: column;
@@ -1007,9 +1004,6 @@
   color: rgba(255,255,255,0.5);
   font-size: 0.9rem;
 }
-
-/* Info Wrap */
-.contact-info-wrap {}
 
 .offices-list {
   display: flex;

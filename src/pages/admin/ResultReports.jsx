@@ -292,7 +292,10 @@ export default function ResultReports() {
 
       {/* Merit Table */}
       {tab === "merit" && rows.length > 0 && (
-        <div className="education-panel" style={{ overflowX: "auto" }}>
+        <div
+          className="education-panel result-reports-print-area"
+          style={{ overflowX: "auto" }}
+        >
           <div
             className="roll-list-print-heading"
             style={{ padding: "18px 18px 0" }}
@@ -349,7 +352,10 @@ export default function ResultReports() {
 
       {/* Subject Table */}
       {tab === "subject" && rows.length > 0 && (
-        <div className="education-panel" style={{ overflowX: "auto" }}>
+        <div
+          className="education-panel result-reports-print-area"
+          style={{ overflowX: "auto" }}
+        >
           <div
             className="roll-list-print-heading"
             style={{ padding: "18px 18px 0" }}

@@ -1456,6 +1456,17 @@ export async function deleteCourseProforma(id) {
 
 // ==================== CERTIFICATES ====================
 
+export async function numberMissingCertificates(training) {
+  const path = training ? "training-certificates" : "certificates";
+  const res = await fetch(`${API_BASE_URL}/api/${path}/number-missing`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${localStorage.getItem("rpsf_login_token")}` },
+  });
+  const result = await res.json();
+  if (!res.ok) throw new Error(result.message || "Could not number certificates");
+  return result.numbered;
+}
+
 export async function createCertificate(data) {
   const token = localStorage.getItem("rpsf_login_token");
   const res = await fetch(`${API_BASE_URL}/api/certificates`, {

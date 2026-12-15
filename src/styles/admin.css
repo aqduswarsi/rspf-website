@@ -2391,15 +2391,18 @@ body:has(.modal-overlay) {
     visibility: hidden !important;
   }
 
-  .roll-list-print-area,
+    .roll-list-print-area,
   .roll-list-print-area *,
   .attendance-print-area,
-  .attendance-print-area * {
+  .attendance-print-area *,
+  .result-reports-print-area,
+  .result-reports-print-area * {
     visibility: visible !important;
   }
 
-  .roll-list-print-area,
-  .attendance-print-area {
+    .roll-list-print-area,
+  .attendance-print-area,
+  .result-reports-print-area {
     position: absolute;
     top: 0;
     left: 0;

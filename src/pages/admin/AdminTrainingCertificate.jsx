@@ -1,3 +1,5 @@
+import { CertificateDetails, NumberMissingButton } from "./CertificateDetails.jsx";
+import { formatExcelDate } from "../../utils/certificateDate.js";
 import { useState, useEffect, useRef } from "react";
 import * as XLSX from "xlsx";
 import {
@@ -9,6 +11,7 @@ import {
 
 const initialForm = {
   certificateId: "",
+  duration: "",
   traineeName: "",
   unit: "",
   mode: "",
@@ -63,10 +66,6 @@ export default function AdminTrainingCertificate() {
   ]);
   const fileInputRef = useRef(null);
 
-  useEffect(() => {
-    load();
-  }, []);
-
   const load = async () => {
     try {
       setLoading(true);
@@ -78,6 +77,10 @@ export default function AdminTrainingCertificate() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    load();
+  }, []);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -129,9 +132,9 @@ export default function AdminTrainingCertificate() {
     try {
       setSaving(true);
       setMessage("");
-      await createTrainingCertificate(form);
-      setMessage("Training certificate created successfully");
+      const result = await createTrainingCertificate(form);
       resetForm();
+      setMessage(`Created training certificate ${result.data.certificateId}`);
       setShowForm(false);
       load();
     } catch (err) {
@@ -298,30 +301,32 @@ export default function AdminTrainingCertificate() {
           return;
         }
 
-        const mapped = json.map((row) => {
-          const get = (keys) => {
+        const mapped = json.map((row, index) => {
+          const get = (keys, date = false) => {
             for (const k of keys) {
               const found = Object.keys(row).find(
                 (rk) => rk.toLowerCase().replace(/[^a-z0-9]/g, "") === k,
               );
-              if (found) return String(row[found] || "");
+              if (found) return date ? formatExcelDate(row[found]) : String(row[found] ?? "").trim();
             }
             return "";
           };
           return {
+            _rowNumber: index + 2,
             traineeName: get(["traineename", "name"]),
             unit: get(["unit"]),
             mode: get(["mode", "coursemode"]),
             trainingCourse: get(["trainingcourse", "course"]),
             grade: get(["grade"]),
             batch: get(["batch", "batchname"]),
-            fromDate: get(["fromdate", "from"]),
-            toDate: get(["todate", "to"]),
+            fromDate: get(["fromdate", "from"], true),
+            toDate: get(["todate", "to"], true),
             place: get(["place"]) || "RPSF/TC/GKP",
             dateOfIssue:
-              get(["dateofissue", "issue", "dateofissued"]) ||
+              get(["dateofissue", "issue", "dateofissued"], true) ||
               new Date().toISOString().split("T")[0],
-            certificateId: get(["certificateid", "certid", "id"]),
+            certificateId: get(["certificateid", "certificatenumber", "certificateno", "certid", "id"]),
+            duration: get(["duration", "courseduration"]),
           };
         });
 
@@ -391,6 +396,13 @@ export default function AdminTrainingCertificate() {
           result.failed?.length ? `, ${result.failed.length} failed` : ""
         }`,
       );
+      if (result.failed?.length) {
+        setBulkRows(result.failed.map(({ row, error }) => ({
+          ...bulkRows[row - 1], _error: error,
+        })));
+        load();
+        return;
+      }
       setBulkRows([]);
       setBulkFile("");
       setBulkWatermark("");
@@ -436,6 +448,7 @@ export default function AdminTrainingCertificate() {
         toDate: "2016-10-07",
         place: "RPSF/TC/GKP",
         dateOfIssue: "2026-05-20",
+        duration: "",
         certificateId: "RPSF2016001",
       },
       {
@@ -449,6 +462,7 @@ export default function AdminTrainingCertificate() {
         toDate: "2017-04-15",
         place: "RPSF/TC/GKP",
         dateOfIssue: "2026-05-20",
+        duration: "",
         certificateId: "RPSF2017002",
       },
     ];
@@ -580,8 +594,9 @@ export default function AdminTrainingCertificate() {
               Excel columns:{" "}
               <strong>
                 traineeName, unit, mode, trainingCourse, grade, batch, fromDate,
-                toDate, place, dateOfIssue, certificateId
+                toDate, duration, place, dateOfIssue, certificateId
               </strong>
+              {" "}Leave certificateId blank for automatic numbering.
             </p>
             <p
               style={{
@@ -832,24 +847,30 @@ export default function AdminTrainingCertificate() {
                   <thead>
                     <tr>
                       <th>#</th>
+                      <th>Certificate No.</th>
                       <th>Trainee</th>
                       <th>Unit</th>
                       <th>Mode</th>
                       <th>Course</th>
                       <th>Grade</th>
                       <th>Batch</th>
+                      <th>Duration</th>
+                      <th>Error</th>
                     </tr>
                   </thead>
                   <tbody>
                     {bulkRows.map((row, i) => (
                       <tr key={i}>
-                        <td>{i + 1}</td>
+                        <td>{row._rowNumber}</td>
+                        <td>{row.certificateId || "Auto"}</td>
                         <td>{row.traineeName || "-"}</td>
                         <td>{row.unit || "-"}</td>
                         <td>{row.mode || "-"}</td>
                         <td>{row.trainingCourse || "-"}</td>
                         <td>{row.grade || "-"}</td>
                         <td>{row.batch || "-"}</td>
+                        <td>{row.duration || (row.fromDate && row.toDate ? `${row.fromDate} – ${row.toDate}` : "-")}</td>
+                        <td>{row._error || "-"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -995,13 +1016,23 @@ export default function AdminTrainingCertificate() {
                 />
               </div>
               <div>
-                <label style={labelStyle}>Certificate ID (optional)</label>
+                <label style={labelStyle}>Duration</label>
+                <input
+                  name="duration"
+                  value={form.duration}
+                  onChange={handleChange}
+                  style={inputStyle}
+                  placeholder="Calculated from dates if blank"
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Certificate number</label>
                 <input
                   name="certificateId"
                   value={form.certificateId}
                   onChange={handleChange}
                   style={inputStyle}
-                  placeholder="Optional"
+                  placeholder="Leave blank to auto-number"
                 />
               </div>
             </div>
@@ -1215,6 +1246,7 @@ export default function AdminTrainingCertificate() {
             {filteredCerts.length !== certs.length && ` of ${certs.length}`})
           </h3>
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <NumberMissingButton certs={certs} load={load} setMessage={setMessage} training />
             <button
               type="button"
               className="primary"
@@ -1395,6 +1427,7 @@ export default function AdminTrainingCertificate() {
               <thead>
                 <tr>
                   <th>#</th>
+                  <th>Certificate No.</th>
                   <th>Trainee</th>
                   <th>Unit</th>
                   <th>Mode</th>
@@ -1409,6 +1442,7 @@ export default function AdminTrainingCertificate() {
                 {filteredCerts.map((c, i) => (
                   <tr key={c._id}>
                     <td>{i + 1}</td>
+                    <td>{c.certificateId || "Unassigned"}</td>
                     <td style={{ color: "var(--navy)", fontWeight: 600 }}>
                       {c.traineeName}
                     </td>
@@ -1497,6 +1531,7 @@ function TrainingCertificatePreview({ cert, onClose, isPrintMode = false }) {
   const formatIssueDate = (d) => {
     if (!d) return "";
     const date = new Date(d);
+    if (Number.isNaN(date.getTime())) return d;
     const day = date.getDate();
     const month = date.toLocaleDateString("en-GB", { month: "short" });
     return `${day} ${month}-${date.getFullYear()}`;
@@ -1726,26 +1761,7 @@ function TrainingCertificatePreview({ cert, onClose, isPrintMode = false }) {
                 .
               </p>
 
-              <div className="tc-footer">
-                {cert.place && <p>Place: {cert.place}</p>}
-                {cert.dateOfIssue && (
-                  <p>Date of Issue: {formatIssueDate(cert.dateOfIssue)}</p>
-                )}
-              </div>
-
-              <div className="tc-signatures tc-signatures-training">
-                {(cert.signatures || []).slice(0, 3).map((sig, i) => (
-                  <div key={i} className="tc-sign-slot">
-                    {sig.image && (
-                      <img src={sig.image} alt="" className="tc-sign-img" />
-                    )}
-                    {sig.officerName && (
-                      <p className="tc-sign-name">{sig.officerName}</p>
-                    )}
-                    {sig.rank && <p className="tc-sign-rank">{sig.rank}</p>}
-                  </div>
-                ))}
-              </div>
+              <CertificateDetails cert={cert} formatIssueDate={formatIssueDate} training />
 
               {cert.certificateId && (
                 <div className="tc-qr tc-qr-training">
@@ -1817,16 +1833,6 @@ function TrainingCertificatePreview({ cert, onClose, isPrintMode = false }) {
         .tc-qr-training { bottom: 40px; right: 60px; width: 70px; height: 70px; background: white; padding: 4px; box-sizing: border-box; }
         .tc-qr img { display: block; width: 100%; height: 100%; }
 
-        @page { size: A4 landscape; margin: 8mm; }
-        @media print {
-          body * { visibility: hidden; }
-          .training-cert-area, .training-cert-area * { visibility: visible; }
-          .training-cert-area { position: absolute; top: 0; left: 0; width: 100%; max-width: none; zoom: 0.8; }
-          .training-cert-area button { display: none; }
-          .print-all-area { display: block !important; position: absolute; top: 0; left: 0; width: 100%; }
-          .print-all-area .training-cert-area { page-break-after: always; margin-bottom: 20px; }
-          .print-all-area .training-cert-area:last-child { page-break-after: auto; }
-        }
       `}</style>
     </div>
   );
