@@ -78,7 +78,6 @@ const ZONES = [
   ["wr", "WR"],
   ["cr", "CR"],
   ["nr", "NR"],
-  ["tc", "TC"],
   ["nwr", "NWR"],
   ["ecr", "ECR"],
   ["scr", "SCR"],
@@ -102,6 +101,7 @@ const ZONES = [
   ["rwfPu", "RWF (PU)"],
   ["rblKxhPu", "RBL/KXH (PU)"],
   ["rwpPu", "RWP (PU)"],
+  ["tc", "TC"],
 ];
 
 const BATTALIONS = [
