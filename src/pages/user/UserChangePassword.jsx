@@ -77,7 +77,7 @@ export default function UserChangePassword() {
                 name="currentPassword"
                 value={form.currentPassword}
                 onChange={handleChange}
-                placeholder="Current password or DOB (ddmmyyyy)"
+                placeholder="Current password or Pan card"
                 autoComplete="current-password"
               />
 
