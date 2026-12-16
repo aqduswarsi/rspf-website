@@ -75,17 +75,13 @@ export default function ManageLessons() {
       setMessage("Only PDF files are allowed");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setMessage("Max 5MB PDF allowed");
+    if (file.size > 25 * 1024 * 1024) {
+      setMessage("Max 25 MB PDF allowed");
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setForm((prev) => ({ ...prev, pdfUrl: reader.result }));
-      setMessage("");
-    };
-    reader.readAsDataURL(file);
+    setForm((prev) => ({ ...prev, pdfUrl: file }));
+    setMessage("");
     e.target.value = "";
   };
 
@@ -141,7 +137,7 @@ export default function ManageLessons() {
     setForm({
       title: lesson.title || "",
       content: lesson.content || "",
-      pdfUrl: lesson.pdfUrl || "",
+      pdfUrl: lesson.pdfFileId || lesson.pdfUrl ? true : "",
       courseId: cid,
       subjectId: sid,
     });
@@ -254,7 +250,7 @@ export default function ManageLessons() {
             placeholder="Write study material or paste a resource link"
           />
 
-          <label>PDF File (optional — Max 5MB)</label>
+          <label>PDF File (optional — Max 25 MB)</label>
           {form.pdfUrl ? (
             <div
               style={{
@@ -270,7 +266,7 @@ export default function ManageLessons() {
               <span
                 style={{ color: "#15803d", fontSize: "13px", fontWeight: 600 }}
               >
-                PDF uploaded successfully
+                {form.pdfUrl === true ? "PDF uploaded" : form.pdfUrl.name}
               </span>
               <button
                 type="button"
@@ -359,7 +355,7 @@ export default function ManageLessons() {
                     <td>{lesson.title || "-"}</td>
                     <td>{lesson.subjectId?.name || "-"}</td>
                     <td>
-                      {lesson.pdfUrl ? (
+                      {lesson.pdfFileId || lesson.pdfUrl ? (
                         <span
                           style={{
                             fontSize: "11px",

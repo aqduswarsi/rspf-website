@@ -1,3 +1,4 @@
+import PanInput from "../../components/shared/PanInput";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import UserSidebar from "../../components/user/UserSidebar";
@@ -19,6 +20,7 @@ const initialForm = {
   fatherNameHindi: "",
   motherNameEnglish: "",
   motherNameHindi: "",
+  panNumber: "",
   mobileNumber: "",
   alternateMobile: "",
   mobileWhatsapp: "",
@@ -71,6 +73,7 @@ export default function UserProfileUpdate() {
         fatherNameHindi: data.fatherNameHindi || "",
         motherNameEnglish: data.motherNameEnglish || "",
         motherNameHindi: data.motherNameHindi || "",
+        panNumber: data.panNumber || "",
         mobileNumber: data.mobileNumber || "",
         alternateMobile: data.alternateMobile || "",
         mobileWhatsapp: data.mobileWhatsapp || "",
@@ -366,6 +369,9 @@ export default function UserProfileUpdate() {
               <div className="bio-section">
                 <h3>Contact Information</h3>
                 <div className="bio-grid">
+                  <div className="form-field">
+                    <PanInput value={form.panNumber} onChange={(panNumber) => setForm({ ...form, panNumber })} />
+                  </div>
                   <div className="form-field">
                     <label>
                       Mobile Number{" "}

@@ -31,17 +31,9 @@ export default function UserChangePassword() {
       return;
     }
 
-    if (form.newPassword.length < 12) {
+    if (Array.from(form.newPassword).length < 6) {
       setMessage({
-        text: "❌ Password must be at least 12 characters",
-        type: "error",
-      });
-      return;
-    }
-
-    if (new TextEncoder().encode(form.newPassword).length > 72) {
-      setMessage({
-        text: "❌ Password must be no more than 72 UTF-8 bytes",
+        text: "❌ Password must be at least 6 characters",
         type: "error",
       });
       return;
@@ -95,8 +87,8 @@ export default function UserChangePassword() {
                 name="newPassword"
                 value={form.newPassword}
                 onChange={handleChange}
-                placeholder="At least 12 characters"
-                minLength={12}
+                placeholder="At least 6 characters"
+                minLength={6}
               />
 
               <label>Confirm Password</label>
@@ -106,10 +98,10 @@ export default function UserChangePassword() {
                 value={form.confirmPassword}
                 onChange={handleChange}
                 placeholder="Re-enter new password"
-                minLength={12}
+                minLength={6}
               />
               <small>
-                Use at least 12 characters and no more than 72 UTF-8 bytes.
+                Use at least 6 characters.
                 Existing DOB-login trainees should enter their DOB as
                 ddmmyyyy for the current password.
               </small>

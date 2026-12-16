@@ -50,16 +50,8 @@ export default function Login() {
         localStorage.setItem("rpsf_user_token", data.token);
         localStorage.setItem("rpsf_user_name", data.user?.name || input);
         localStorage.setItem("rpsf_login_role", "user");
-        localStorage.setItem(
-          "rpsf_must_change_password",
-          String(data.user?.mustChangePassword === true),
-        );
         localStorage.removeItem("rpsf_login_token");
-        navigate(
-          data.user?.mustChangePassword
-            ? "/user/change-password"
-            : "/user/dashboard",
-        );
+        navigate("/user/dashboard");
       } else {
         setError(
           "Enter an admin email, trainee registration number, or 10-digit mobile.",
@@ -173,7 +165,7 @@ export default function Login() {
                   </button>
                 </div>
                 <small className="field-hint">
-                  Existing members may use DOB (ddmmyyyy); new members use their temporary password
+                  New trainees use PAN. Existing trainees can use their password or DOB (ddmmyyyy).
                 </small>
               </div>
 
@@ -191,6 +183,9 @@ export default function Login() {
                 <span>RPSF QUICK LINKS</span>
               </div>
 
+              <a href="/register" className="login-alt-btn">
+                User Registration
+              </a>
               <a
                 href="https://rtionline.gov.in/"
                 target="_blank"

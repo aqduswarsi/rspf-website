@@ -161,7 +161,7 @@ export async function issueUserCredentials(id) {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || "Failed to issue credentials");
+  if (!res.ok) throw new Error(data.message || "Failed to issue ID");
   return data;
 }
 
@@ -287,8 +287,6 @@ export async function changeUserPassword(
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Failed to change password");
   if (data.token) localStorage.setItem("rpsf_user_token", data.token);
-  localStorage.setItem("rpsf_must_change_password", "false");
-  window.dispatchEvent(new Event("rpsf-password-changed"));
   return data;
 }
 
@@ -769,15 +767,38 @@ export async function deleteSubject(id) {
 
 // ==================== LESSONS ====================
 
+function lessonRequest({ pdfUrl, ...fields }, token) {
+  const headers = { Authorization: `Bearer ${token}` };
+  if (pdfUrl instanceof File) {
+    const body = new FormData();
+    for (const [key, value] of Object.entries(fields)) body.append(key, value);
+    body.append("pdf", pdfUrl);
+    return { headers, body };
+  }
+  // Omit an unchanged attachment when editing lesson text.
+  if (pdfUrl !== true) fields.pdfUrl = pdfUrl;
+  headers["Content-Type"] = "application/json";
+  return { headers, body: JSON.stringify(fields) };
+}
+
+export async function downloadLessonPdf(id, filename) {
+  const response = await fetch(`${API_BASE_URL}/api/education/lessons/${id}/pdf`, {
+    headers: { Authorization: `Bearer ${getEducationReadToken()}` },
+  });
+  if (!response.ok) throw new Error("Failed to download lesson PDF");
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 export async function createLesson(data) {
   const token = localStorage.getItem("rpsf_login_token");
   const res = await fetch(`${API_BASE_URL}/api/education/lessons`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(data),
+    ...lessonRequest(data, token),
   });
   const result = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(result.message || "Failed to create lesson");
@@ -804,11 +825,7 @@ export async function updateLesson(id, updates) {
   const token = localStorage.getItem("rpsf_login_token");
   const res = await fetch(`${API_BASE_URL}/api/education/lessons/${id}`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(updates),
+    ...lessonRequest(updates, token),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Failed to update lesson");

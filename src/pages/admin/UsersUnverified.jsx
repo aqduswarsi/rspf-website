@@ -7,7 +7,7 @@ import {
   getAllCourses,
   updateUser,
 } from "../../utils/api.js";
-import CredentialReveal from "../../components/admin/CredentialReveal.jsx";
+import PanInput from "../../components/shared/PanInput";
 
 export default function UsersUnverified() {
   const [users, setUsers] = useState([]);
@@ -32,7 +32,6 @@ export default function UsersUnverified() {
   const [editingUser, setEditingUser] = useState(null);
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState("");
-  const [credentials, setCredentials] = useState(null);
   const selectAllRef = useRef(null);
 
   useEffect(() => {
@@ -67,6 +66,7 @@ export default function UsersUnverified() {
   const handleEdit = (user) => {
     setEditingUser({
       _id: user._id,
+      panNumber: user.panNumber || "",
       rank: user.rank || "",
       battalion: user.battalion || "",
       employeeNumber: user.employeeNumber || "",
@@ -87,6 +87,7 @@ export default function UsersUnverified() {
     setEditError("");
     try {
       const { data } = await updateUser(editingUser._id, {
+        panNumber: editingUser.panNumber,
         rank: editingUser.rank,
         battalion: editingUser.battalion,
         employeeNumber: editingUser.employeeNumber,
@@ -115,15 +116,11 @@ export default function UsersUnverified() {
     if (!window.confirm(`Accept ${acceptingUser.nameEnglish}?`)) return;
     setAcceptSaving(true);
     try {
-      const result = await acceptUser(acceptingUser._id, acceptingClassId);
+      await acceptUser(acceptingUser._id, acceptingClassId);
       setUsers((current) =>
         current.filter((user) => user._id !== acceptingUser._id),
       );
       setAcceptingUser(null);
-      setCredentials({
-        ...result.credentials,
-        nameEnglish: acceptingUser.nameEnglish || "",
-      });
     } catch (err) {
       setAcceptError(err.message || "Failed to accept trainee.");
     } finally {
@@ -233,21 +230,6 @@ export default function UsersUnverified() {
     const successfulIds = selectedIds.filter(
       (_, index) => results[index].status === "fulfilled",
     );
-    const issuedCredentials =
-      action === "accept"
-        ? results
-            .map((result, index) =>
-              result.status === "fulfilled"
-                ? {
-                    ...result.value.credentials,
-                    nameEnglish:
-                      users.find((user) => user._id === selectedIds[index])
-                        ?.nameEnglish || "",
-                  }
-                : null,
-            )
-            .filter(Boolean)
-        : [];
     const failedCount = results.length - successfulIds.length;
 
     setUsers((current) =>
@@ -259,7 +241,6 @@ export default function UsersUnverified() {
     setBulkAction("");
     setBulkClassId("");
     setBulkSaving(false);
-    if (issuedCredentials.length) setCredentials(issuedCredentials);
 
     if (failedCount === 0) {
       alert(`✅ ${successfulIds.length} user(s) ${action === "accept" ? "accepted" : "rejected"} successfully.`);
@@ -474,6 +455,7 @@ export default function UsersUnverified() {
         >
           <div className="modal-box" onClick={(event) => event.stopPropagation()}>
             <h3>Edit Trainee Details</h3>
+            <PanInput value={editingUser.panNumber} onChange={(panNumber) => setEditingUser({ ...editingUser, panNumber })} />
             <label htmlFor="unverified-user-rank">Designation / Rank</label>
             <input
               id="unverified-user-rank"
@@ -670,10 +652,6 @@ export default function UsersUnverified() {
           </div>
         </div>
       )}
-      <CredentialReveal
-        credentials={credentials}
-        onClose={() => setCredentials(null)}
-      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import {
   getAllCourses,
   getAllSubjects,
   getAllLessons,
+  downloadLessonPdf,
   getUserProfile,
 } from "../../utils/api.js";
 
@@ -399,9 +400,15 @@ export default function UserReadCourse() {
                             </a>
                           )}
 
-                          {lesson.pdfUrl && (
+                          {(lesson.pdfUrl || lesson.pdfFileId) && (
                             <a
-                              href={lesson.pdfUrl}
+                              href={lesson.pdfUrl || "#"}
+                              onClick={(event) => {
+                                if (!lesson.pdfFileId) return;
+                                event.preventDefault();
+                                downloadLessonPdf(lesson._id, event.currentTarget.download)
+                                  .catch(error => setMessage(error.message));
+                              }}
                               target="_blank"
                               rel="noreferrer"
                               download={
@@ -432,7 +439,7 @@ export default function UserReadCourse() {
                           )}
 
                           {!isUrl(lesson.content) &&
-                            !lesson.pdfUrl &&
+                            !lesson.pdfFileId && !lesson.pdfUrl &&
                             !lesson.title && (
                               <span
                                 style={{

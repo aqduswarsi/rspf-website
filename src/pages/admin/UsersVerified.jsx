@@ -11,7 +11,7 @@ import {
   getTraineeDocuments,
   fetchTraineeDocumentBlob,
 } from "../../utils/api.js";
-import CredentialReveal from "../../components/admin/CredentialReveal.jsx";
+import PanInput from "../../components/shared/PanInput";
 
 export default function UsersVerified() {
   const [users, setUsers] = useState([]);
@@ -22,7 +22,6 @@ export default function UsersVerified() {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [credentials, setCredentials] = useState(null);
   const [issuingUserId, setIssuingUserId] = useState("");
   const [generatingRollNumberId, setGeneratingRollNumberId] = useState("");
   const [assigningEnrollmentId, setAssigningEnrollmentId] = useState("");
@@ -81,9 +80,7 @@ export default function UsersVerified() {
   };
 
   const handleIssueCredentials = async (user) => {
-    const message = user.registrationNumber
-      ? `Issue a new temporary password for ${user.nameEnglish}? Their registration number will remain unchanged.`
-      : `Issue a registration number and temporary password for ${user.nameEnglish}?`;
+    const message = `Assign missing registration, roll and enrollment numbers to ${user.nameEnglish}?`;
     if (!window.confirm(message)) return;
 
     setIssuingUserId(user._id);
@@ -94,7 +91,6 @@ export default function UsersVerified() {
           item._id === user._id ? result.data : item,
         ),
       );
-      setCredentials(result.credentials);
     } catch (err) {
       alert("❌ " + err.message);
     } finally {
@@ -186,6 +182,7 @@ export default function UsersVerified() {
     try {
       const updates = {
         nameEnglish: editing.nameEnglish,
+        panNumber: editing.panNumber || "",
         fatherNameEnglish: editing.fatherNameEnglish,
         dateOfBirth: editing.dateOfBirth,
         rank: editing.rank,
@@ -314,7 +311,7 @@ export default function UsersVerified() {
                     >
                       {issuingUserId === u._id
                         ? "Issuing..."
-                        : "Issue ID & password"}
+                        : "Issue ID"}
                     </button>
                     <button
                       type="button"
@@ -366,6 +363,7 @@ export default function UsersVerified() {
         <div className="modal-overlay" onClick={() => setEditing(null)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <h3>Edit — {editing.nameEnglish}</h3>
+            <PanInput value={editing.panNumber} onChange={(panNumber) => setEditing({ ...editing, panNumber })} />
             <input
               value={editing.nameEnglish || ""}
               onChange={(e) =>
@@ -635,10 +633,6 @@ export default function UsersVerified() {
           </div>
         </div>
       )}
-      <CredentialReveal
-        credentials={credentials}
-        onClose={() => setCredentials(null)}
-      />
     </div>
   );
 }

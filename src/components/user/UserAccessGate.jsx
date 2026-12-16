@@ -7,7 +7,6 @@ export default function UserAccessGate() {
   const token = localStorage.getItem("rpsf_user_token");
   const [session, setSession] = useState({
     loading: true,
-    mustChangePassword: false,
     error: "",
   });
 
@@ -16,7 +15,6 @@ export default function UserAccessGate() {
     if (!token) {
       setSession({
         loading: false,
-        mustChangePassword: false,
         error: "",
       });
       return () => {
@@ -26,20 +24,14 @@ export default function UserAccessGate() {
 
     setSession((current) => ({ ...current, loading: true, error: "" }));
     getUserProfile()
-      .then((profile) => {
+      .then(() => {
         if (!active) return;
-        const mustChangePassword = profile.mustChangePassword === true;
-        localStorage.setItem(
-          "rpsf_must_change_password",
-          String(mustChangePassword),
-        );
-        setSession({ loading: false, mustChangePassword, error: "" });
+        setSession({ loading: false, error: "" });
       })
       .catch((error) => {
         if (!active) return;
         setSession({
           loading: false,
-          mustChangePassword: false,
           error: error.message || "Unable to verify your account",
         });
       });
@@ -48,22 +40,6 @@ export default function UserAccessGate() {
       active = false;
     };
   }, [token, location.pathname]);
-
-  useEffect(() => {
-    const handlePasswordChanged = () => {
-      setSession({
-        loading: false,
-        mustChangePassword: false,
-        error: "",
-      });
-    };
-    window.addEventListener("rpsf-password-changed", handlePasswordChanged);
-    return () =>
-      window.removeEventListener(
-        "rpsf-password-changed",
-        handlePasswordChanged,
-      );
-  }, []);
 
   if (!token) return <Navigate to="/login" replace />;
   if (session.loading) {
@@ -77,12 +53,5 @@ export default function UserAccessGate() {
       </div>
     );
   }
-  if (
-    session.mustChangePassword &&
-    location.pathname !== "/user/change-password"
-  ) {
-    return <Navigate to="/user/change-password" replace />;
-  }
-
   return <Outlet />;
 }
