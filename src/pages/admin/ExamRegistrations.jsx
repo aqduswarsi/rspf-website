@@ -1,3 +1,4 @@
+import { useOutletContext } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
   bulkApproveExamRegistrations,
@@ -7,6 +8,7 @@ import {
 } from "../../utils/api.js";
 
 export default function ExamRegistrations() {
+  const { onRegistrationReview } = useOutletContext();
   const [exams, setExams] = useState([]);
   const [registrations, setRegistrations] = useState([]);
   const [examId, setExamId] = useState("");
@@ -48,6 +50,7 @@ export default function ExamRegistrations() {
     setMessage("");
     try {
       await reviewAdminExamRegistration(id, nextStatus);
+      onRegistrationReview();
       setMessage(`Registration ${nextStatus}.`);
       await loadRegistrations();
     } catch (reviewError) {
@@ -64,6 +67,7 @@ export default function ExamRegistrations() {
     setError("");
     try {
       const result = await bulkApproveExamRegistrations(selectedIds);
+      onRegistrationReview();
       const failedCount = result.failed?.length || 0;
       const failures =
         result.failed?.map((item) => item.error).filter(Boolean) || [];

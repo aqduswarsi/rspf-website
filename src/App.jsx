@@ -165,6 +165,7 @@ export default function App() {
           <Route path="account/id-card" element={<UserIdCard />} />
           <Route path="change-password" element={<UserChangePassword />} />
           <Route path="course/read" element={<UserReadCourse />} />
+          <Route path="course/exam-form" element={<UserExam key="forms" formsOnly />} />
           <Route path="course/exam" element={<UserExam />} />
           <Route path="course/result" element={<UserExamResult />} />
           <Route path="support/open" element={<UserOpenTicket />} />

@@ -1,9 +1,13 @@
 import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 export default function UserSidebar({ isOpen, onClose }) {
   const navigate = useNavigate();
   const name = localStorage.getItem("rpsf_user_name") || "Member";
+  const { pathname } = useLocation();
+  const [examOpen, setExamOpen] = useState(
+    pathname === "/user/course/exam" || pathname === "/user/course/exam-form",
+  );
   const [accountOpen, setAccountOpen] = useState(false);
   const [courseOpen, setCourseOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
@@ -62,14 +66,29 @@ export default function UserSidebar({ isOpen, onClose }) {
         >
           Gallery
         </NavLink>
-        <NavLink
-          to="/user/course/exam"
-          className={({ isActive }) =>
-            `admin-nav-item ${isActive ? "active" : ""}`
-          }
+        <button
+          type="button"
+          className="admin-nav-item admin-nav-toggle"
+          aria-expanded={examOpen}
+          aria-controls="trainee-exam-menu"
+          onClick={(event) => {
+            event.stopPropagation();
+            setExamOpen((open) => !open);
+          }}
         >
-          Exam
-        </NavLink>
+          <span>Exam</span>
+          <span aria-hidden="true" style={{ fontSize: "10px", opacity: 0.6 }}>
+            {examOpen ? "▼" : "▶"}
+          </span>
+        </button>
+        <div id="trainee-exam-menu" className="admin-nav-submenu" hidden={!examOpen}>
+          <NavLink to="/user/course/exam-form" className="admin-nav-item">
+            Exam Registration
+          </NavLink>
+          <NavLink to="/user/course/exam" className="admin-nav-item">
+            Available Exams
+          </NavLink>
+        </div>
 
         {/* ============ MY ACCOUNT ============ */}
         <button

@@ -10,6 +10,8 @@ export default function UserTopbar({ onMenuClick }) {
     "/user/profile": "My Profile",
     "/user/news": "News",
     "/user/events": "Events",
+    "/user/course/exam-form": "Exam Registration",
+    "/user/course/exam": "Exam",
     "/user/gallery": "Gallery",
   };
 

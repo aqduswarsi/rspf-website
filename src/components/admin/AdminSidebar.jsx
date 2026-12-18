@@ -1,7 +1,8 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getAdminExamRegistrations } from "../../utils/api.js";
 
-export default function AdminSidebar({ isOpen, onClose }) {
+export default function AdminSidebar({ isOpen, onClose, reviewVersion }) {
   const navigate = useNavigate();
   const location = useLocation();
   const role = localStorage.getItem("rpsf_login_role") || "admin";
@@ -28,6 +29,22 @@ export default function AdminSidebar({ isOpen, onClose }) {
   };
 
   const isUserPanel = role === "user";
+  const [pendingCount, setPendingCount] = useState(null);
+
+  useEffect(() => {
+    if (isUserPanel || !examOpen) return;
+    let active = true;
+    getAdminExamRegistrations({ status: "pending" })
+      .then((rows) => {
+        if (active) setPendingCount(rows.length);
+      })
+      .catch(() => {
+        if (active) setPendingCount(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isUserPanel, location.pathname, reviewVersion, examOpen]);
 
   return (
     <aside className={`admin-sidebar ${isOpen ? "open" : ""}`}>
@@ -311,6 +328,11 @@ export default function AdminSidebar({ isOpen, onClose }) {
                   }
                 >
                   Exam Registrations
+                  {pendingCount !== null && (
+                    <strong aria-label={`${pendingCount} pending registrations`}>
+                      {" "}({pendingCount})
+                    </strong>
+                  )}
                 </NavLink>
                 <NavLink
                   to="/admin/exam/questions"
