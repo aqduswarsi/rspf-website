@@ -1,0 +1,81 @@
+/* Trainee exam registration forms. Selectors start with section.exform so they
+   win over the shared panel colour rules without !important. */
+
+section.exform { margin-bottom: 24px; }
+
+section.exform .exform-heading h2 {
+  margin: 0 0 4px; color: var(--navy); font-family: 'Rajdhani', sans-serif; font-size: 26px;
+}
+section.exform .exform-heading p { margin: 0 0 16px; color: var(--muted); max-width: 640px; }
+
+section.exform .exform-alert { margin: 0 0 14px; padding: 12px 16px; border-radius: 8px; font-size: 14px; }
+section.exform .exform-alert--ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+section.exform .exform-alert--error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+section.exform .exform-empty {
+  display: grid; gap: 6px; justify-items: center; padding: 44px 20px; text-align: center;
+  border: 1px dashed var(--line); border-radius: 12px; background: var(--card-bg); color: var(--muted);
+}
+section.exform .exform-empty strong { color: var(--navy); font-size: 16px; }
+
+section.exform .exform-list {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;
+}
+
+section.exform .exform-card {
+  display: flex; flex-direction: column; gap: 14px; padding: 20px;
+  background: var(--card-bg); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(16, 36, 70, .05);
+}
+section.exform .exform-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+section.exform .exform-card-head h3 { margin: 0 0 4px; color: var(--navy); font-size: 18px; line-height: 1.3; }
+section.exform .exform-course { margin: 0; color: var(--muted); font-size: 13.5px; }
+section.exform .exform-type {
+  display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px;
+  background: rgba(16, 36, 70, .08); color: var(--navy); font-size: 11.5px; font-weight: 600;
+}
+
+section.exform .exform-badge {
+  flex: none; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+section.exform .exform-badge--open { background: #e0e7ff; color: #3730a3; }
+section.exform .exform-badge--pending { background: #fef3c7; color: #92400e; }
+section.exform .exform-badge--approved { background: #dcfce7; color: #166534; }
+section.exform .exform-badge--rejected { background: #fee2e2; color: #991b1b; }
+section.exform .exform-badge--closed { background: #f1f5f9; color: #475569; }
+
+section.exform .exform-facts {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0;
+  padding: 14px; background: rgba(16, 36, 70, .03); border-radius: 8px;
+}
+section.exform .exform-facts div { min-width: 0; }
+section.exform .exform-facts dt { color: var(--muted); font-size: 11.5px; letter-spacing: .6px; text-transform: uppercase; }
+section.exform .exform-facts dd { margin: 2px 0 0; color: var(--ink); font-size: 14px; font-weight: 600; word-break: break-word; }
+
+section.exform .exform-note { margin: 0; padding: 10px 14px; border-radius: 8px; border-left: 4px solid; font-size: 13.5px; }
+section.exform .exform-note--pending { background: #fffbeb; border-color: #d97706; color: #92400e; }
+section.exform .exform-note--approved { background: #f0fdf4; border-color: #16a34a; color: #166534; }
+section.exform .exform-note--rejected { background: #fef2f2; border-color: #dc2626; color: #991b1b; }
+section.exform .exform-note--closed { background: #f8fafc; border-color: #94a3b8; color: #475569; }
+
+section.exform .exform-edit { display: grid; gap: 8px; }
+section.exform .exform-edit label { color: var(--navy); font-size: 14px; font-weight: 600; }
+section.exform .exform-edit textarea {
+  width: 100%; box-sizing: border-box; padding: 11px 13px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card-bg); color: var(--ink); font: inherit; font-size: 14px; resize: vertical;
+}
+section.exform .exform-edit textarea:focus { outline: 2px solid var(--navy); outline-offset: 1px; }
+section.exform .exform-edit-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+section.exform .exform-count { color: var(--muted); font-size: 12px; }
+section.exform .exform-submit {
+  padding: 10px 20px; border: 0; border-radius: 8px; cursor: pointer;
+  background: var(--navy); color: var(--white, #fff); font: inherit; font-weight: 600;
+}
+section.exform .exform-submit:hover:not(:disabled) { background: var(--signal); }
+section.exform .exform-submit:disabled { opacity: .5; cursor: not-allowed; }
+
+@media (max-width: 520px) {
+  section.exform .exform-list { grid-template-columns: 1fr; }
+  section.exform .exform-facts { grid-template-columns: 1fr; }
+  section.exform .exform-edit-foot { flex-direction: column; align-items: stretch; }
+}

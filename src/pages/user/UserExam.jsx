@@ -8,8 +8,6 @@ import {
   submitReattemptRequest,
   getMyReattemptRequests,
   getUserProfile,
-  getUserExamRegistrationForms,
-  submitUserExamRegistration,
 } from "../../utils/api.js";
 
 const questionTypes = [
@@ -55,16 +53,9 @@ function Countdown({ targetDate, onEnd }) {
   return <span>{text}</span>;
 }
 
-export default function UserExam({ formsOnly = false }) {
+export default function UserExam() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [exams, setExams] = useState([]);
-  const [registrationForms, setRegistrationForms] = useState(null);
-  const [traineeName, setTraineeName] = useState("");
-  const [traineeRegistrationNumber, setTraineeRegistrationNumber] = useState("");
-  const [traineeRollNumber, setTraineeRollNumber] = useState("");
-  const [registrationDetails, setRegistrationDetails] = useState({});
-  const [registrationSavingId, setRegistrationSavingId] = useState("");
-  const [registrationMessage, setRegistrationMessage] = useState("");
   const [hasClass, setHasClass] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedExam, setSelectedExam] = useState(null);
@@ -189,28 +180,10 @@ export default function UserExam({ formsOnly = false }) {
   const loadExams = useCallback(async () => {
     try {
       setLoading(true);
-      const profileRequest = withRequestPath("/api/user/profile", getUserProfile);
-      if (formsOnly) {
-        const [profile, registrationData] = await Promise.all([
-          profileRequest,
-          withRequestPath(
-            "/api/user/exam-registrations",
-            getUserExamRegistrationForms,
-          ),
-        ]);
-        setTraineeName(registrationData.traineeName || profile.nameEnglish || "");
-        setTraineeRegistrationNumber(registrationData.registrationNumber || "");
-        setTraineeRollNumber(
-          registrationData.traineeRollNumber || profile.traineeRollNumber || "",
-        );
-        setRegistrationForms(registrationData.forms || []);
-        return;
-      }
-
       const [data, requests, profile] = await Promise.all([
         withRequestPath("/api/user/exams", getUserExams),
         withRequestPath("/api/user/reattempt-requests", getMyReattemptRequests),
-        profileRequest,
+        withRequestPath("/api/user/profile", getUserProfile),
       ]);
       setHasClass(Boolean(profile.classId));
       const requestPriority = { approved: 1, pending: 2, rejected: 3 };
@@ -251,7 +224,7 @@ export default function UserExam({ formsOnly = false }) {
     } finally {
       setLoading(false);
     }
-  }, [formsOnly]);
+  }, []);
 
   useEffect(() => {
     loadExams();
@@ -264,37 +237,6 @@ export default function UserExam({ formsOnly = false }) {
       window.removeEventListener("focus", refreshOnFocus);
     };
   }, [loadExams]);
-
-  const submitRegistration = async (form) => {
-    setRegistrationSavingId(String(form.examId));
-    setRegistrationMessage("");
-    try {
-      const details =
-        registrationDetails[String(form.examId)] ??
-        form.registration?.otherDetails ??
-        "";
-      const result = await submitUserExamRegistration(form.examId, details);
-      setRegistrationForms((current) =>
-        current.map((item) =>
-          String(item.examId) === String(form.examId)
-            ? {
-                ...item,
-                registration: {
-                  status: "pending",
-                  otherDetails: details,
-                  adminNote: "",
-                },
-              }
-            : item,
-        ),
-      );
-      setRegistrationMessage(result.message || "Registration submitted.");
-    } catch (error) {
-      setRegistrationMessage(`❌ ${error.message}`);
-    } finally {
-      setRegistrationSavingId("");
-    }
-  };
 
   const startExam = async (examId) => {
     try {
@@ -563,7 +505,7 @@ export default function UserExam({ formsOnly = false }) {
                 color: "var(--gold)",
               }}
             >
-              {formsOnly ? "Loading exam forms..." : "Loading exams..."}
+              Loading exams...
             </div>
           ) : loadingExam ? (
             <div
@@ -577,372 +519,237 @@ export default function UserExam({ formsOnly = false }) {
             </div>
           ) : !selectedExam ? (
             <div className="users-page">
-              {registrationForms && !traineeRegistrationNumber && (
-                <p
-                  role="alert"
-                  className="form-message"
-                  style={{ borderColor: "#f87171", color: "#fca5a5" }}
-                >
-                  Your trainee profile does not have a registration number.
-                  Contact an administrator; you cannot apply for an exam until
-                  one is assigned.
-                </p>
-              )}
+              <div className="users-header">
+                <h2>Available Exams</h2>
+                <span style={{ color: "var(--muted)", fontSize: "13px" }}>
+                  {filteredExams.length}
+                  {filteredExams.length !== exams.length &&
+                    ` of ${exams.length}`}{" "}
+                  exam{filteredExams.length !== 1 ? "s" : ""}
+                </span>
+              </div>
 
-              {registrationForms && (
-                <section
-                  className="education-panel"
-                  style={{ marginBottom: "20px" }}
+              <div className="exam-types-info">
+                <h3>Question Types</h3>
+                <div className="question-types-grid">
+                  {questionTypes.map((qt) => (
+                    <div key={qt.type} className="qtype-card">
+                      <span className="qtype-label" style={{ color: qt.color }}>
+                        {qt.type}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {exams.length > 0 && (
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                    gap: "12px",
+                    marginBottom: "18px",
+                  }}
                 >
-                  <h2>Exam Registration Forms</h2>
-                  {!registrationForms.some((form) => form.windowOpen) && (
-                    <p role="status">No exam form is open right now.</p>
-                  )}
-                  {registrationMessage && (
-                    <p className="form-message">{registrationMessage}</p>
-                  )}
-                  <div
+                  <input
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    placeholder="Search exam, description, step..."
+                    aria-label="Search available exams"
+                    className="search-input"
+                    style={{ width: "100%", boxSizing: "border-box" }}
+                  />
+                  <select
+                    value={filterAvailability}
+                    onChange={(e) => setFilterAvailability(e.target.value)}
+                    aria-label="Filter exams by availability"
+                    className="search-input"
+                  >
+                    <option value="">All Exam Statuses</option>
+                    {examAvailabilities.map((availability) => (
+                      <option key={availability} value={availability}>
+                        {availability}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="table-action"
+                    onClick={() => {
+                      setSearchText("");
+                      setFilterAvailability("");
+                    }}
+                    disabled={!hasActiveFilters}
                     style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-                      gap: "14px",
+                      padding: "10px 16px",
+                      cursor: hasActiveFilters ? "pointer" : "not-allowed",
+                      opacity: hasActiveFilters ? 1 : 0.5,
                     }}
                   >
-                    {registrationForms.map((form) => {
-                      const status = form.registration?.status || "";
-                      if (!form.windowOpen && !status) return null;
-                      const canEdit =
-                        form.windowOpen && (!status || status === "rejected");
-                      const formId = String(form.examId);
-                      return (
-                        <article
-                          key={formId}
-                          className="exam-list-card"
-                          style={{ padding: "18px" }}
-                        >
-                          <h3>{form.title}</h3>
-                          <dl style={{ display: "grid", gap: "6px" }}>
-                            <dt>Trainee name</dt>
-                            <dd>{traineeName}</dd>
-                            <dt>Registration number</dt>
-                            <dd>{traineeRegistrationNumber || "Not assigned"}</dd>
-                            <dt>Roll No.</dt>
-                            <dd>{traineeRollNumber || "Not assigned"}</dd>
-                            <dt>Course</dt>
-                            <dd>{form.courseName}</dd>
-                            <dt>Exam type</dt>
-                            <dd>{form.examType}</dd>
-                            <dt>Exam date</dt>
-                            <dd>
-                              {form.examDate
-                                ? new Date(form.examDate).toLocaleString()
-                                : "—"}
-                            </dd>
-                          </dl>
-
-                          {status === "pending" && (
-                            <p role="status">Registration pending admin review.</p>
-                          )}
-                          {status === "approved" && (
-                            <p role="status">
-                              Registration approved. You may take the exam
-                              during its scheduled window.
-                            </p>
-                          )}
-                          {status === "rejected" && (
-                            <p role="alert">
-                              Registration rejected
-                              {form.registration.adminNote
-                                ? `: ${form.registration.adminNote}`
-                                : "."}
-                            </p>
-                          )}
-                          {status === "rejected" && !form.windowOpen && (
-                            <p>Registration is closed; resubmission is unavailable.</p>
-                          )}
-
-                          {canEdit ? (
-                            <>
-                              <label htmlFor={`registration-details-${formId}`}>
-                                Other details *
-                              </label>
-                              <textarea
-                                id={`registration-details-${formId}`}
-                                value={
-                                  registrationDetails[formId] ??
-                                  form.registration?.otherDetails ??
-                                  ""
-                                }
-                                onChange={(event) =>
-                                  setRegistrationDetails((current) => ({
-                                    ...current,
-                                    [formId]: event.target.value,
-                                  }))
-                                }
-                                maxLength={2000}
-                                rows={3}
-                                required
-                                disabled={!traineeRegistrationNumber}
-                              />
-                              <button
-                                type="button"
-                                className="primary"
-                                disabled={
-                                  !traineeRegistrationNumber ||
-                                  registrationSavingId === formId
-                                }
-                                onClick={() => submitRegistration(form)}
-                              >
-                                {registrationSavingId === formId
-                                  ? "Submitting..."
-                                  : status === "rejected"
-                                    ? "Resubmit registration"
-                                    : "Submit registration"}
-                              </button>
-                            </>
-                          ) : null}
-                        </article>
-                      );
-                    })}
-                  </div>
-                </section>
+                    Clear Filters
+                  </button>
+                </div>
               )}
 
-              {!formsOnly && (
-                <>
-                  <div className="users-header">
-                    <h2>Available Exams</h2>
-                    <span style={{ color: "var(--muted)", fontSize: "13px" }}>
-                      {filteredExams.length}
-                      {filteredExams.length !== exams.length &&
-                        ` of ${exams.length}`}{" "}
-                      exam{filteredExams.length !== 1 ? "s" : ""}
-                    </span>
-                  </div>
-
-                  <div className="exam-types-info">
-                    <h3>Question Types</h3>
-                    <div className="question-types-grid">
-                      {questionTypes.map((qt) => (
-                        <div key={qt.type} className="qtype-card">
-                          <span className="qtype-label" style={{ color: qt.color }}>
-                            {qt.type}
+              {exams.length === 0 ? (
+                <p
+                  style={{
+                    padding: "40px",
+                    textAlign: "center",
+                    color: "var(--muted)",
+                  }}
+                >
+                  {hasClass === false
+                    ? "No class is assigned to your account yet. Please contact an administrator."
+                    : "No exams are currently available for your class."}
+                </p>
+              ) : filteredExams.length === 0 ? (
+                <p
+                  style={{
+                    padding: "40px",
+                    textAlign: "center",
+                    color: "var(--muted)",
+                  }}
+                >
+                  No exams match your filters.
+                </p>
+              ) : (
+                <div className="exam-list-grid">
+                  {filteredExams.map((exam) => {
+                    const badge = getExamBadge(exam);
+                    return (
+                      <div key={exam._id} className="exam-list-card">
+                        <div className="exam-card-top">
+                          <span
+                            className="exam-badge"
+                            style={{
+                              background: badge.bg,
+                              color: badge.color,
+                              border: `1px solid ${badge.border}`,
+                            }}
+                          >
+                            {badge.text}
                           </span>
+                          <span className="exam-id">{exam.step}</span>
                         </div>
-                      ))}
-                    </div>
-                  </div>
+                        <h3 className="exam-title">{exam.title}</h3>
+                        <p className="exam-subject">{exam.description}</p>
+                        <div className="exam-meta">
+                          <span>Duration {exam.duration} min</span>
+                          <span>{exam.questionCount} Qs</span>
+                          <span>{exam.passPercentage}% Pass</span>
+                        </div>
 
-                  {exams.length > 0 && (
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                        gap: "12px",
-                        marginBottom: "18px",
-                      }}
-                    >
-                      <input
-                        value={searchText}
-                        onChange={(e) => setSearchText(e.target.value)}
-                        placeholder="Search exam, description, step..."
-                        aria-label="Search available exams"
-                        className="search-input"
-                        style={{ width: "100%", boxSizing: "border-box" }}
-                      />
-                      <select
-                        value={filterAvailability}
-                        onChange={(e) => setFilterAvailability(e.target.value)}
-                        aria-label="Filter exams by availability"
-                        className="search-input"
-                      >
-                        <option value="">All Exam Statuses</option>
-                        {examAvailabilities.map((availability) => (
-                          <option key={availability} value={availability}>
-                            {availability}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        className="table-action"
-                        onClick={() => {
-                          setSearchText("");
-                          setFilterAvailability("");
-                        }}
-                        disabled={!hasActiveFilters}
-                        style={{
-                          padding: "10px 16px",
-                          cursor: hasActiveFilters ? "pointer" : "not-allowed",
-                          opacity: hasActiveFilters ? 1 : 0.5,
-                        }}
-                      >
-                        Clear Filters
-                      </button>
-                    </div>
-                  )}
-
-                  {exams.length === 0 ? (
-                    <p
-                      style={{
-                        padding: "40px",
-                        textAlign: "center",
-                        color: "var(--muted)",
-                      }}
-                    >
-                      {hasClass === false
-                        ? "No class is assigned to your account yet. Please contact an administrator."
-                        : "No exams are currently available for your class."}
-                    </p>
-                  ) : filteredExams.length === 0 ? (
-                    <p
-                      style={{
-                        padding: "40px",
-                        textAlign: "center",
-                        color: "var(--muted)",
-                      }}
-                    >
-                      No exams match your filters.
-                    </p>
-                  ) : (
-                    <div className="exam-list-grid">
-                      {filteredExams.map((exam) => {
-                        const badge = getExamBadge(exam);
-                        return (
-                          <div key={exam._id} className="exam-list-card">
-                            <div className="exam-card-top">
-                              <span
-                                className="exam-badge"
-                                style={{
-                                  background: badge.bg,
-                                  color: badge.color,
-                                  border: `1px solid ${badge.border}`,
-                                }}
-                              >
-                                {badge.text}
-                              </span>
-                              <span className="exam-id">{exam.step}</span>
+                        {/* 👇 NEW: Upcoming exam — countdown + disabled button */}
+                        {exam.statusMessage === "not_started" &&
+                          !exam.reattemptUsed &&
+                          exam.requestStatus !== "rejected" && (
+                          <>
+                            <div
+                              style={{
+                                padding: "8px 12px",
+                                background: "#eff6ff",
+                                border: "1px solid #bfdbfe",
+                                borderRadius: "8px",
+                                marginBottom: "10px",
+                                textAlign: "center",
+                                fontSize: "12px",
+                                color: "#1d4ed8",
+                                fontFamily: "monospace",
+                                letterSpacing: "0.5px",
+                              }}
+                            >
+                              Starts in:{" "}
+                              <Countdown
+                                targetDate={exam.startTime}
+                                onEnd={loadExams}
+                              />
                             </div>
-                            <h3 className="exam-title">{exam.title}</h3>
-                            <p className="exam-subject">{exam.description}</p>
-                            <div className="exam-meta">
-                              <span>Duration {exam.duration} min</span>
-                              <span>{exam.questionCount} Qs</span>
-                              <span>{exam.passPercentage}% Pass</span>
-                            </div>
+                            <button
+                              className="exam-start-btn"
+                              disabled
+                              style={{ cursor: "not-allowed" }}
+                            >
+                              Not Started Yet
+                            </button>
+                          </>
+                        )}
 
-                            {/* 👇 NEW: Upcoming exam — countdown + disabled button */}
-                            {exam.statusMessage === "not_started" &&
-                              !exam.reattemptUsed &&
-                              exam.requestStatus !== "rejected" && (
-                              <>
-                                <div
-                                  style={{
-                                    padding: "8px 12px",
-                                    background: "#eff6ff",
-                                    border: "1px solid #bfdbfe",
-                                    borderRadius: "8px",
-                                    marginBottom: "10px",
-                                    textAlign: "center",
-                                    fontSize: "12px",
-                                    color: "#1d4ed8",
-                                    fontFamily: "monospace",
-                                    letterSpacing: "0.5px",
-                                  }}
-                                >
-                                  Starts in:{" "}
-                                  <Countdown
-                                    targetDate={exam.startTime}
-                                    onEnd={loadExams}
-                                  />
-                                </div>
-                                <button
-                                  className="exam-start-btn"
-                                  disabled
-                                  style={{ cursor: "not-allowed" }}
-                                >
-                                  Not Started Yet
-                                </button>
-                              </>
-                            )}
-
-                            {/* 👇 Existing button logic (available / attempted / reattempt) */}
-                            {exam.reattemptUsed ? (
-                              <button
-                                className="exam-start-btn"
-                                disabled
-                                style={{ cursor: "not-allowed" }}
-                              >
-                                Reattempt Used
-                              </button>
-                            ) : exam.requestStatus === "rejected" ? (
-                              <button
-                                className="exam-start-btn"
-                                disabled
-                                style={{ cursor: "not-allowed" }}
-                              >
-                                Reattempt Request Rejected
-                              </button>
-                            ) : exam.statusMessage !== "not_started" &&
-                              (exam.requestStatus === "pending" ? (
-                                <button
-                                  className="exam-start-btn"
-                                  disabled
-                                  style={{ cursor: "not-allowed" }}
-                                >
-                                  Request Pending
-                                </button>
-                              ) : exam.requestStatus === "approved" ? (
-                                <button
-                                  className="exam-start-btn"
-                                  onClick={() => startExam(exam._id)}
-                                >
-                                  Start Reattempt
-                                </button>
-                              ) : exam.statusMessage === "ended" && !exam.attempted ? (
-                                <button
-                                  className="exam-start-btn"
-                                  disabled
-                                  style={{ cursor: "not-allowed" }}
-                                >
-                                  Exam Ended
-                                </button>
-                              ) : exam.statusMessage === "ended" && exam.attempted ? (
-                                <button
-                                  className="exam-start-btn"
-                                  onClick={() => openReattemptModal(exam)}
-                                  style={{
-                                    background:
-                                      "linear-gradient(135deg, #78350f, #b45309)",
-                                  }}
-                                >
-                                  Request Reattempt
-                                </button>
-                              ) : exam.canAttempt ? (
-                                <button
-                                  className="exam-start-btn"
-                                  onClick={() => startExam(exam._id)}
-                                >
-                                  Start Exam
-                                </button>
-                              ) : (
-                                <button
-                                  className="exam-start-btn"
-                                  onClick={() => openReattemptModal(exam)}
-                                  style={{
-                                    background:
-                                      "linear-gradient(135deg, #78350f, #b45309)",
-                                  }}
-                                >
-                                  Request Reattempt
-                                </button>
-                              ))}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </>
+                        {/* 👇 Existing button logic (available / attempted / reattempt) */}
+                        {exam.reattemptUsed ? (
+                          <button
+                            className="exam-start-btn"
+                            disabled
+                            style={{ cursor: "not-allowed" }}
+                          >
+                            Reattempt Used
+                          </button>
+                        ) : exam.requestStatus === "rejected" ? (
+                          <button
+                            className="exam-start-btn"
+                            disabled
+                            style={{ cursor: "not-allowed" }}
+                          >
+                            Reattempt Request Rejected
+                          </button>
+                        ) : exam.statusMessage !== "not_started" &&
+                          (exam.requestStatus === "pending" ? (
+                            <button
+                              className="exam-start-btn"
+                              disabled
+                              style={{ cursor: "not-allowed" }}
+                            >
+                              Request Pending
+                            </button>
+                          ) : exam.requestStatus === "approved" ? (
+                            <button
+                              className="exam-start-btn"
+                              onClick={() => startExam(exam._id)}
+                            >
+                              Start Reattempt
+                            </button>
+                          ) : exam.statusMessage === "ended" && !exam.attempted ? (
+                            <button
+                              className="exam-start-btn"
+                              disabled
+                              style={{ cursor: "not-allowed" }}
+                            >
+                              Exam Ended
+                            </button>
+                          ) : exam.statusMessage === "ended" && exam.attempted ? (
+                            <button
+                              className="exam-start-btn"
+                              onClick={() => openReattemptModal(exam)}
+                              style={{
+                                background:
+                                  "linear-gradient(135deg, #78350f, #b45309)",
+                              }}
+                            >
+                              Request Reattempt
+                            </button>
+                          ) : exam.canAttempt ? (
+                            <button
+                              className="exam-start-btn"
+                              onClick={() => startExam(exam._id)}
+                            >
+                              Start Exam
+                            </button>
+                          ) : (
+                            <button
+                              className="exam-start-btn"
+                              onClick={() => openReattemptModal(exam)}
+                              style={{
+                                background:
+                                  "linear-gradient(135deg, #78350f, #b45309)",
+                              }}
+                            >
+                              Request Reattempt
+                            </button>
+                          ))}
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
           ) : !result ? (

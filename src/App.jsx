@@ -35,6 +35,7 @@ import UserIdCard from "./pages/user/UserIdCard";
 import UserChangePassword from "./pages/user/UserChangePassword";
 import UserReadCourse from "./pages/user/UserReadCourse";
 import UserExam from "./pages/user/UserExam";
+import UserExamForm from "./pages/user/UserExamForm";
 import UserExamResult from "./pages/user/UserExamResult";
 import UserOpenTicket from "./pages/user/UserOpenTicket";
 import UserSupportTicket from "./pages/user/UserSupportTicket";
@@ -165,7 +166,7 @@ export default function App() {
           <Route path="account/id-card" element={<UserIdCard />} />
           <Route path="change-password" element={<UserChangePassword />} />
           <Route path="course/read" element={<UserReadCourse />} />
-          <Route path="course/exam-form" element={<UserExam key="forms" formsOnly />} />
+          <Route path="course/exam-form" element={<UserExamForm />} />
           <Route path="course/exam" element={<UserExam />} />
           <Route path="course/result" element={<UserExamResult />} />
           <Route path="support/open" element={<UserOpenTicket />} />
